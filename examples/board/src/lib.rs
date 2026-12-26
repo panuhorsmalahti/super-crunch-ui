@@ -4,7 +4,7 @@
 mod model;
 
 use model::{Board, COLUMNS, Task};
-use wasm_web::*;
+use super_crunch_ui::*;
 
 #[derive(Clone, Copy)]
 struct Store {

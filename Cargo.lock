@@ -6,14 +6,14 @@ version = 4
 name = "board"
 version = "0.1.0"
 dependencies = [
- "wasm-web",
+ "super-crunch-ui",
 ]
 
 [[package]]
 name = "grid"
 version = "0.1.0"
 dependencies = [
- "wasm-web",
+ "super-crunch-ui",
 ]
 
 [[package]]
@@ -26,8 +26,8 @@ checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
 name = "media"
 version = "0.1.0"
 dependencies = [
- "wasm-web",
- "wasm-web-api",
+ "super-crunch-ui",
+ "super-crunch-ui-api",
 ]
 
 [[package]]
@@ -58,7 +58,7 @@ dependencies = [
 name = "rows"
 version = "0.1.0"
 dependencies = [
- "wasm-web",
+ "super-crunch-ui",
 ]
 
 [[package]]
@@ -105,6 +105,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "super-crunch-ui"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+ "super-crunch-ui",
+ "super-crunch-ui-macro",
+]
+
+[[package]]
+name = "super-crunch-ui-api"
+version = "0.1.0"
+dependencies = [
+ "super-crunch-ui",
+]
+
+[[package]]
+name = "super-crunch-ui-macro"
+version = "0.1.0"
+dependencies = [
+ "proc-macro2",
+ "quote",
+ "syn 2.0.119",
+]
+
+[[package]]
 name = "syn"
 version = "2.0.119"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -131,7 +157,7 @@ name = "test-app"
 version = "0.1.0"
 dependencies = [
  "serde",
- "wasm-web",
+ "super-crunch-ui",
 ]
 
 [[package]]
@@ -139,32 +165,6 @@ name = "unicode-ident"
 version = "1.0.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
-
-[[package]]
-name = "wasm-web"
-version = "0.1.0"
-dependencies = [
- "serde",
- "serde_json",
- "wasm-web",
- "wasm-web-macro",
-]
-
-[[package]]
-name = "wasm-web-api"
-version = "0.1.0"
-dependencies = [
- "wasm-web",
-]
-
-[[package]]
-name = "wasm-web-macro"
-version = "0.1.0"
-dependencies = [
- "proc-macro2",
- "quote",
- "syn 2.0.119",
-]
 
 [[package]]
 name = "zmij"

@@ -7,7 +7,7 @@ version = "0.1.0"
 edition = "2024"
 
 [workspace.dependencies]
-wasm-web = { path = "crates/wasm-web" }
+super-crunch-ui = { path = "crates/super-crunch-ui" }
 
 [profile.release]
 opt-level = 3

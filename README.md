@@ -1,4 +1,4 @@
-# wasm-web
+# super-crunch-ui
 
 A UI framework that runs all application logic in WebAssembly. State changes
 become one compact batch of DOM operations, which a small JS runtime applies in
@@ -6,7 +6,7 @@ the same event. Apps are written in Rust; the protocol works for any language
 that compiles to wasm.
 
 ```rust
-use wasm_web::*;
+use super_crunch_ui::*;
 
 fn counter() -> View {
     let count = signal(0);
@@ -32,7 +32,7 @@ open site/index.html        # works from disk, without a server
 npm run build               # only the examples, as examples/*/dist/index.html
 ```
 
-`site/` has the examples, and the same grid and table built with wasm-web, React,
+`site/` has the examples, and the same grid and table built with super-crunch-ui, React,
 Solid and plain JavaScript. `site/compare.html` switches between them.
 `.github/workflows/pages.yml` publishes the same files to GitHub Pages; choose
 "GitHub Actions" as the source under Settings, Pages.
@@ -57,11 +57,11 @@ Solid and plain JavaScript. `site/compare.html` switches between them.
 
 | | |
 |---|---|
-| `crates/wasm-web` | the framework |
-| `crates/wasm-web-macro` | `view!` |
-| `crates/wasm-web-api` | generated bindings for browser APIs |
+| `crates/super-crunch-ui` | the framework |
+| `crates/super-crunch-ui-macro` | `view!` |
+| `crates/super-crunch-ui-api` | generated bindings for browser APIs |
 | `js/` | the browser runtime and the verifier |
-| `bin/` | `wasm-web dev` and `wasm-web build` |
+| `bin/` | `super-crunch-ui dev` and `super-crunch-ui build` |
 | `examples/` | `board`, `grid`, `rows`, `media` |
 | `bench/` | benchmarks, with the same apps in React, Solid and plain JS |
 | `tests/` | browser tests |
@@ -76,9 +76,9 @@ Solid and plain JavaScript. `site/compare.html` switches between them.
 ```sh
 npm test                       # native and browser tests
 BROWSER=firefox npm test       # or webkit; install with `npx playwright install`
-npx wasm-web build DIR         # production build in DIR/dist, for a web server
-npx wasm-web build DIR --single-file   # one HTML file, also opens from disk
-npx wasm-web build DIR --offline       # with a service worker
+npx super-crunch-ui build DIR         # production build in DIR/dist, for a web server
+npx super-crunch-ui build DIR --single-file   # one HTML file, also opens from disk
+npx super-crunch-ui build DIR --offline       # with a service worker
 npm run bench                  # also bench:grid, bench:load, bench:bridge
-npm run bindings               # regenerate crates/wasm-web-api
+npm run bindings               # regenerate crates/super-crunch-ui-api
 ```

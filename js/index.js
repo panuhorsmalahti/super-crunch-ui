@@ -1,5 +1,5 @@
-// The browser half of wasm-web: applies batches of DOM ops and forwards events.
-// The protocol is described in PROTOCOL.md; crates/wasm-web/src/proto.rs holds
+// The browser half of super-crunch-ui: applies batches of DOM ops and forwards events.
+// The protocol is described in PROTOCOL.md; crates/super-crunch-ui/src/proto.rs holds
 // the other copy of these numbers.
 
 import { createBridge } from './bridge.js';
@@ -34,7 +34,7 @@ const decoder = new TextDecoder('utf-8', { ignoreBOM: true });
  * @returns {Promise<import('./index.js').App>}
  */
 export function mount(source, { root, onMismatch } = {}) {
-  if (!root) throw new Error('wasm-web: mount() needs a root element');
+  if (!root) throw new Error('super-crunch-ui: mount() needs a root element');
   return run(source, { root, onMismatch, entry: 'ww_start' });
 }
 
@@ -264,7 +264,7 @@ export async function run(source, { root = null, onMismatch, entry, arg }) {
           i += 4;
           break;
         default:
-          throw new Error(`wasm-web: unknown op ${w[i]}`);
+          throw new Error(`super-crunch-ui: unknown op ${w[i]}`);
       }
     }
     applying = false;
@@ -392,7 +392,7 @@ export async function run(source, { root = null, onMismatch, entry, arg }) {
       worker_start(entry) {
         // Single-file pages carry the script along. Opened from disk, they may
         // only start classic workers.
-        const inlined = globalThis.__wasmWebWorker;
+        const inlined = globalThis.__superCrunchWorker;
         const worker = inlined ? new Worker(inlined) : new Worker(new URL('./worker.js', import.meta.url), { type: 'module' });
         worker.postMessage({ module, entry });
         return bridge.hold(worker);
@@ -409,7 +409,7 @@ export async function run(source, { root = null, onMismatch, entry, arg }) {
   api = instance.exports;
   memory = api.memory;
   if (api.ww_abi() !== ABI_VERSION) {
-    throw new Error(`wasm-web: the app uses protocol ${api.ww_abi()}, this runtime ${ABI_VERSION}. Rebuild with matching versions.`);
+    throw new Error(`super-crunch-ui: the app uses protocol ${api.ww_abi()}, this runtime ${ABI_VERSION}. Rebuild with matching versions.`);
   }
   batch = api.ww_batch();
 
@@ -443,7 +443,7 @@ async function instantiate(source, imports) {
   }
   if (source instanceof ArrayBuffer || ArrayBuffer.isView(source)) return WebAssembly.instantiate(source, imports);
   const response = source instanceof Response ? source : await fetch(source);
-  if (!response.ok) throw new Error(`wasm-web: could not load ${response.url}: ${response.status}`);
+  if (!response.ok) throw new Error(`super-crunch-ui: could not load ${response.url}: ${response.status}`);
   return WebAssembly.instantiateStreaming(response, imports);
 }
 

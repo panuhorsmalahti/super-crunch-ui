@@ -8,7 +8,7 @@ use std::hash::Hash;
 use std::marker::PhantomData;
 use std::rc::Rc;
 
-const DISPOSED: &str = "wasm-web: signal used after the component that created it was removed";
+const DISPOSED: &str = "super-crunch-ui: signal used after the component that created it was removed";
 
 macro_rules! handle {
     ($(#[$doc:meta])* $name:ident) => {
@@ -154,7 +154,7 @@ impl<T: 'static> Memo<T> {
         runtime::refresh(self.id);
         rt(|r| r.track(self.id));
         let value = cell.borrow();
-        f(value.as_ref().expect("wasm-web: memo depends on itself"))
+        f(value.as_ref().expect("super-crunch-ui: memo depends on itself"))
     }
 
     /// Read a copy, and subscribe.

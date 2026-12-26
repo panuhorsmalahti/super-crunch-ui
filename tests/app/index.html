@@ -1,10 +1,10 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><title>wasm-web tests</title></head>
+<head><meta charset="utf-8"><title>super-crunch-ui tests</title></head>
 <body>
 <div id="main"><!--app--></div>
 <script type="module">
-import { mount } from './wasm-web/index.js';
+import { mount } from './super-crunch-ui/index.js';
 window.mismatches = [];
 window.app = await mount('./app.wasm', {
   root: document.getElementById('main'),

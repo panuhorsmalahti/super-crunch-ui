@@ -1,6 +1,6 @@
 # Benchmarks
 
-Every app exists four times with the same markup and styles: wasm-web, React 19,
+Every app exists four times with the same markup and styles: super-crunch-ui, React 19,
 Solid, and plain JavaScript written for speed. Production builds, run one after
 the other in changing order.
 
@@ -19,9 +19,9 @@ npm run bench:report   # update the tables below
   most rows of "whole frame", which is why the differences there are smaller.
 * **Vanilla is the floor.** It knows exactly what to change and has no
   abstractions. Differences of a few percent around it are noise.
-* **Where wasm-web beats vanilla in the grid**, at 50% changes, it is because of
+* **Where super-crunch-ui beats vanilla in the grid**, at 50% changes, it is because of
   batching. Boxes are picked at random, so some are picked several times. Vanilla
-  writes to the DOM each time, wasm-web and plain React once per frame. Vanilla
+  writes to the DOM each time, super-crunch-ui and plain React once per frame. Vanilla
   could collect its changes too, and would then probably be ahead again.
 * **At 100 x 100, a fast laptop shows no difference in frame rate.** Every version
   reaches the 60 frames per second of the display, React included. What differs is
@@ -30,9 +30,9 @@ npm run bench:report   # update the tables below
 * **"react (tuned)"** gives every box its own state, so that React does not have to
   look at the whole grid. Plain "react" keeps the grid in one state, with memoised
   boxes.
-* **The first paint of wasm-web comes from prerendering**, not from wasm. React and
+* **The first paint of super-crunch-ui comes from prerendering**, not from wasm. React and
   Solid can do the same with a server or a build step, which these versions do not
-  have. "Not prerendered" shows wasm-web without it.
+  have. "Not prerendered" shows super-crunch-ui without it.
 * **Prerendering has a price on huge pages.** The loading test has 90,000 boxes.
   The browser lays them out once for the prerendered page and again when the app
   takes over, so on a slow processor the page appears much sooner but reacts
@@ -48,7 +48,7 @@ Apple M3 Pro, headless Chromium 161.0.8219.4, 2026-12-26. The best value of each
 
 **Script time.** Milliseconds from the click until the DOM is up to date.
 
-| | vanilla | wasm-web | solid | react |
+| | vanilla | super-crunch-ui | solid | react |
 |---|--:|--:|--:|--:|
 | create 1,000 rows | **1.46** | 2.01 | 2.06 | 4.94 |
 | replace 1,000 rows | **3.21** | 3.94 | 4.44 | 8.47 |
@@ -63,7 +63,7 @@ Apple M3 Pro, headless Chromium 161.0.8219.4, 2026-12-26. The best value of each
 
 **Script, style and layout.** The same, plus the work the browser does because of it.
 
-| | vanilla | wasm-web | solid | react |
+| | vanilla | super-crunch-ui | solid | react |
 |---|--:|--:|--:|--:|
 | create 1,000 rows | **16.76** | 16.78 | 16.88 | 19.33 |
 | replace 1,000 rows | **17.90** | 18.70 | 19.04 | 22.98 |
@@ -80,7 +80,7 @@ Apple M3 Pro, headless Chromium 161.0.8219.4, 2026-12-26. The best value of each
 
 **Update.** Milliseconds of script per frame, median.
 
-| | vanilla | wasm-web | solid | react (tuned) | react |
+| | vanilla | super-crunch-ui | solid | react (tuned) | react |
 |---|--:|--:|--:|--:|--:|
 | 100 x 100, 1% | **0.11** | 0.17 | 0.18 | 1.23 | 1.35 |
 | 100 x 100, 10% | **0.45** | 0.69 | 1.23 | 2.12 | 2.02 |
@@ -94,7 +94,7 @@ Apple M3 Pro, headless Chromium 161.0.8219.4, 2026-12-26. The best value of each
 
 **Whole frame.** Milliseconds of main-thread work per frame: script, style, layout and paint. Median.
 
-| | vanilla | wasm-web | solid | react (tuned) | react |
+| | vanilla | super-crunch-ui | solid | react (tuned) | react |
 |---|--:|--:|--:|--:|--:|
 | 100 x 100, 1% | **3.81** | 4.04 | 4.02 | 4.63 | 4.68 |
 | 100 x 100, 10% | **4.38** | 4.62 | 4.87 | 5.80 | 5.78 |
@@ -108,7 +108,7 @@ Apple M3 Pro, headless Chromium 161.0.8219.4, 2026-12-26. The best value of each
 
 **Frames per second.** The display allows 60.
 
-| | vanilla | wasm-web | solid | react (tuned) | react |
+| | vanilla | super-crunch-ui | solid | react (tuned) | react |
 |---|--:|--:|--:|--:|--:|
 | 100 x 100, 1% | 60 | 60 | 60 | 60 | 60 |
 | 100 x 100, 10% | 60 | 60 | 60 | 60 | 60 |
@@ -124,7 +124,7 @@ Apple M3 Pro, headless Chromium 161.0.8219.4, 2026-12-26. The best value of each
 
 **First contentful paint.** Milliseconds, empty cache, 300 x 300 boxes.
 
-| | vanilla | wasm-web | wasm-web, not prerendered | solid | react |
+| | vanilla | super-crunch-ui | super-crunch-ui, not prerendered | solid | react |
 |---|--:|--:|--:|--:|--:|
 | this machine, no delay | 330 | **268** | 312 | 354 | 439 |
 | fast 4G, 4x slower CPU | 1303 | **338** | 1235 | 1349 | 1446 |
@@ -132,7 +132,7 @@ Apple M3 Pro, headless Chromium 161.0.8219.4, 2026-12-26. The best value of each
 
 **Ready.** Milliseconds until the boxes change.
 
-| | vanilla | wasm-web | wasm-web, not prerendered | solid | react |
+| | vanilla | super-crunch-ui | super-crunch-ui, not prerendered | solid | react |
 |---|--:|--:|--:|--:|--:|
 | this machine, no delay | 240 | 477 | **100** | 275 | 326 |
 | fast 4G, 4x slower CPU | 1016 | 2982 | **415** | 1095 | 1200 |
@@ -140,7 +140,7 @@ Apple M3 Pro, headless Chromium 161.0.8219.4, 2026-12-26. The best value of each
 
 **Transferred.** Kilobytes, compressed.
 
-| | vanilla | wasm-web | wasm-web, not prerendered | solid | react |
+| | vanilla | super-crunch-ui | super-crunch-ui, not prerendered | solid | react |
 |---|--:|--:|--:|--:|--:|
 | whole page | **2** | 57 | 37 | 6 | 60 |
 

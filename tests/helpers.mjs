@@ -57,7 +57,7 @@ export async function open(browser, url) {
   const page = await browser.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => m.type() === 'error' && /wasm-web|panicked|does not match/.test(m.text()) && errors.push(m.text()));
+  page.on('console', (m) => m.type() === 'error' && /super-crunch-ui|panicked|does not match/.test(m.text()) && errors.push(m.text()));
   await page.goto(url);
   await page.waitForFunction(() => window.app);
   return { page, errors };

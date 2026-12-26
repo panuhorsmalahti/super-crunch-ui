@@ -3,7 +3,7 @@
 mod bridge;
 mod elements;
 
-use wasm_web::*;
+use super_crunch_ui::*;
 
 fn inputs() -> View {
     // Accepts digits only, so other edits have to be undone in the DOM.

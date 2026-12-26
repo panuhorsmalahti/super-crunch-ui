@@ -15,7 +15,7 @@ const HTML_COMMENT = '<!--app-->';
 
 async function cargo(manifest, name, targetDir, verify) {
   const args = ['build', '--release', '--target', TARGET, '--manifest-path', manifest, '-p', name];
-  if (verify) args.push('--features', 'wasm-web/verify');
+  if (verify) args.push('--features', 'super-crunch-ui/verify');
   try {
     await run('cargo', args, { maxBuffer: 1 << 26, cwd: dirname(manifest) });
   } catch (error) {
@@ -82,7 +82,7 @@ export async function build(dir, { dev = false, singleFile = false, offline = fa
   const wasm = dev ? verified : await optimize(await cargo(manifest, name, metadata.target_directory, false));
 
   await rm(out, { recursive: true, force: true });
-  await mkdir(join(out, 'wasm-web'), { recursive: true });
+  await mkdir(join(out, 'super-crunch-ui'), { recursive: true });
   let html = await readFile(join(dir, 'index.html'), 'utf8');
   if (!dev && html.includes(HTML_COMMENT)) {
     const page = await prerender(verified);
@@ -90,7 +90,7 @@ export async function build(dir, { dev = false, singleFile = false, offline = fa
   }
   // Fetch the module together with the script instead of after it.
   const hints =
-    '<link rel="modulepreload" href="./wasm-web/index.js"><link rel="modulepreload" href="./wasm-web/bridge.js">' +
+    '<link rel="modulepreload" href="./super-crunch-ui/index.js"><link rel="modulepreload" href="./super-crunch-ui/bridge.js">' +
     '<link rel="preload" href="./app.wasm" as="fetch" type="application/wasm" crossorigin>';
   if (!singleFile) html = html.replace('</head>', () => `${hints}</head>`);
 
@@ -98,7 +98,7 @@ export async function build(dir, { dev = false, singleFile = false, offline = fa
   if (await stat(assets).catch(() => null)) await cp(assets, out, { recursive: true });
   if (singleFile) {
     await writeFile(join(out, 'index.html'), await inline(html, out, wasm));
-    await rm(join(out, 'wasm-web'), { recursive: true });
+    await rm(join(out, 'super-crunch-ui'), { recursive: true });
     report(dir, 'single-file', wasm, started);
     return out;
   }
@@ -108,7 +108,7 @@ export async function build(dir, { dev = false, singleFile = false, offline = fa
   await writeFile(join(out, 'app.wasm'), wasm);
   for (const file of dev ? ['index.js', 'bridge.js', 'worker.js', 'verify.js'] : ['index.js', 'bridge.js', 'worker.js']) {
     const source = await readFile(join(RUNTIME, file), 'utf8');
-    await writeFile(join(out, 'wasm-web', file), dev ? source : await minify(source));
+    await writeFile(join(out, 'super-crunch-ui', file), dev ? source : await minify(source));
   }
   if (offline) await writeFile(join(out, 'sw.js'), await serviceWorker(out, wasm));
   report(dir, dev ? 'dev' : 'release', wasm, started);
@@ -151,7 +151,7 @@ async function inline(html, out, wasm) {
       bundle: true, minify: true, format, target: 'es2022', write: false, logLevel: 'error',
       plugins: [{
         name: 'runtime',
-        setup: (b) => b.onResolve({ filter: /^\.\/wasm-web\// }, ({ path }) => ({ path: join(RUNTIME, basename(path)) })),
+        setup: (b) => b.onResolve({ filter: /^\.\/super-crunch-ui\// }, ({ path }) => ({ path: join(RUNTIME, basename(path)) })),
       }],
       // The page below sets up the worker script itself.
       define: { 'import.meta.url': '""' },
@@ -161,7 +161,7 @@ async function inline(html, out, wasm) {
   html = await inlineStyles(html, out);
   const worker = JSON.stringify(await script(await readFile(join(RUNTIME, 'worker.js'), 'utf8'), 'iife'));
   const prelude =
-    `globalThis.__wasmWebWorker=URL.createObjectURL(new Blob([${worker}],{type:'text/javascript'}));` +
+    `globalThis.__superCrunchWorker=URL.createObjectURL(new Blob([${worker}],{type:'text/javascript'}));` +
     `const __wasm=Uint8Array.from(atob('${wasm.toString('base64')}'),(c)=>c.charCodeAt(0));`;
   const pattern = /<script type="module">([\s\S]*?)<\/script>/;
   const source = html.match(pattern)?.[1];

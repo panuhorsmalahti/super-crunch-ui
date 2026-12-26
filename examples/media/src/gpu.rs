@@ -2,9 +2,9 @@
 //! the browser has no WebGPU.
 
 use crate::{Particles, canvas};
-use wasm_web::js::{self, JsError, TypedView};
-use wasm_web::*;
-use wasm_web_api::*;
+use super_crunch_ui::js::{self, JsError, TypedView};
+use super_crunch_ui::*;
+use super_crunch_ui_api::*;
 
 const SHADER: &str = "
 struct Out { @builtin(position) position: vec4f, @location(0) color: vec3f }

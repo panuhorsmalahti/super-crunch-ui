@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
-<title>wasm-web grid</title>
+<title>super-crunch-ui grid</title>
 <link rel="stylesheet" href="./grid.css">
 </head>
 <body>
 <div id="main"><!--app--></div>
 <script type="module">
-import { mount } from './wasm-web/index.js';
+import { mount } from './super-crunch-ui/index.js';
 window.app = await mount('./app.wasm', { root: document.getElementById('main') });
 </script>
 </body>

@@ -1,9 +1,9 @@
 //! WebGL: all particles in one draw call.
 
 use crate::{Particles, canvas};
-use wasm_web::js::{JsError, TypedView, queued};
-use wasm_web::*;
-use wasm_web_api::{Interface, WebGLRenderingContext as Gl};
+use super_crunch_ui::js::{JsError, TypedView, queued};
+use super_crunch_ui::*;
+use super_crunch_ui_api::{Interface, WebGLRenderingContext as Gl};
 
 const VERTEX: &str = "
 attribute vec4 particle;

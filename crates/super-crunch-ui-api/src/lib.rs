@@ -4,8 +4,8 @@
 //!
 //! ```no_run
 //! # #[cfg(feature = "webaudio")]
-//! # fn demo() -> Result<(), wasm_web::js::JsError> {
-//! use wasm_web_api::*;
+//! # fn demo() -> Result<(), super_crunch_ui::js::JsError> {
+//! use super_crunch_ui_api::*;
 //!
 //! let context = AudioContext::new(None)?;
 //! let tone = context.create_oscillator()?;
@@ -33,4 +33,4 @@ mod generated;
 
 pub use generated::*;
 pub use support::{Fallible, Interface};
-pub use wasm_web::js;
+pub use super_crunch_ui::js;

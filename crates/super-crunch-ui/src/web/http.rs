@@ -3,8 +3,8 @@ use crate::js::{self, FromJs, JsError, JsObject, JsValue, Record, ToJs, Typed};
 /// A request being put together. Nothing happens until [`send`](Request::send).
 ///
 /// ```no_run
-/// # async fn demo() -> Result<(), wasm_web::js::JsError> {
-/// let page = wasm_web::web::fetch("/api/notes").method("POST").body("hello").send().await?;
+/// # async fn demo() -> Result<(), super_crunch_ui::js::JsError> {
+/// let page = super_crunch_ui::web::fetch("/api/notes").method("POST").body("hello").send().await?;
 /// if page.ok() {
 ///     let text = page.text().await?;
 /// }
@@ -99,7 +99,7 @@ impl Request {
 
     #[cfg(feature = "json")]
     pub fn json(self, value: &impl serde::Serialize) -> Self {
-        let body = serde_json::to_string(value).expect("wasm-web: value cannot be represented in JSON");
+        let body = serde_json::to_string(value).expect("super-crunch-ui: value cannot be represented in JSON");
         self.header("content-type", "application/json").body(body)
     }
 

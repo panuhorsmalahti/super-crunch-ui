@@ -8,7 +8,7 @@ const MAX_REPORTED = 20;
 export function createVerifier({ root, nodes, readMirror, namespaces, onMismatch }) {
   const report = onMismatch ?? ((mismatches, when) => {
     console.error(
-      `wasm-web: the DOM does not match the app's state (${when})\n` +
+      `super-crunch-ui: the DOM does not match the app's state (${when})\n` +
         mismatches.map((m) => `  ${m.path}: ${m.what}: expected ${show(m.expected)}, found ${show(m.actual)}`).join('\n'),
     );
   });

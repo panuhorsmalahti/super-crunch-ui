@@ -205,7 +205,7 @@ impl Runtime {
                 id
             }
             None => {
-                assert!(self.slots.len() < MAX_SLOTS, "wasm-web: too many live reactive nodes");
+                assert!(self.slots.len() < MAX_SLOTS, "super-crunch-ui: too many live reactive nodes");
                 self.slots.push(slot);
                 self.slots.len() as u32 - 1
             }
@@ -678,7 +678,7 @@ pub(crate) fn refresh(id: u32) {
         let dirty = std::mem::replace(&mut slot.state, State::Clean) == State::Dirty;
         let work = match &mut slot.kind {
             _ if !dirty => Work::Nothing,
-            Kind::Memo(_, f) => Work::Memo(f.take().expect("wasm-web: memo depends on itself")),
+            Kind::Memo(_, f) => Work::Memo(f.take().expect("super-crunch-ui: memo depends on itself")),
             Kind::Effect(f) => f.take().map_or(Work::Nothing, Work::Effect),
             _ => Work::Nothing,
         };
@@ -723,7 +723,7 @@ pub fn flush() {
             break;
         }
         rounds += 1;
-        assert!(rounds < 1000, "wasm-web: effects keep triggering each other");
+        assert!(rounds < 1000, "super-crunch-ui: effects keep triggering each other");
         // Owners first: re-running one disposes the effects it owns.
         if !queue.is_sorted() {
             queue.sort_unstable();

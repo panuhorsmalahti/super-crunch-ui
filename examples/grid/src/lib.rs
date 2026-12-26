@@ -1,7 +1,7 @@
 //! A wall of boxes that keep switching between red and green, one DOM element
 //! each. The controls set how many boxes there are and how many change per frame.
 
-use wasm_web::*;
+use super_crunch_ui::*;
 
 struct Rng(u32);
 impl Rng {
@@ -105,7 +105,7 @@ fn app() -> View {
 
     view! {
         <header>
-            <h1>"wasm-web"</h1>
+            <h1>"super-crunch-ui"</h1>
             <output id="fps">{move || format!("{:.0}", stats.get().fps)}</output><span>"fps"</span>
             <span>{move || { let s = stats.get(); format!("update {:.2} ms, worst frame {:.1} ms", s.work, s.worst) }}</span>
             <label>"Changing per frame "

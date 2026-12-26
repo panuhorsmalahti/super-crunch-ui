@@ -2,11 +2,11 @@
 
 Wasm code can use every browser API, in three ways:
 
-1. **`wasm_web::web`**, written by hand, for what most apps need. It fits in with
+1. **`super_crunch_ui::web`**, written by hand, for what most apps need. It fits in with
    signals and stops with the component that uses it.
-2. **`wasm-web-api`**, typed bindings generated from the web standards. Each
+2. **`super-crunch-ui-api`**, typed bindings generated from the web standards. Each
    standard is a Cargo feature.
-3. **`wasm_web::js`**, which reaches any object by name, including what the other
+3. **`super_crunch_ui::js`**, which reaches any object by name, including what the other
    two leave out.
 
 ```rust
@@ -33,7 +33,7 @@ js::global().get("navigator")?.object()?.call("vibrate", (200,))?;
 - [x] **5. Graphics and media.** Canvas, WebGL, WebGPU, audio and video, with
   queued calls; see `examples/media`
 - [x] **6. Workers.** Web workers, `SharedBytes`, and service workers through
-  `wasm-web build --offline`, optionally with a handler in Rust
+  `super-crunch-ui build --offline`, optionally with a handler in Rust
 - [x] **7. Coverage report**, below
 
 Not planned: threads that share the whole Rust heap. They need a nightly compiler
@@ -70,7 +70,7 @@ clipboard, which is tested in Chromium only: the others insist on asking the use
 * **Move data in bulk.** A call costs 50 to 100 ns. `TypedView` passes a slice
   without copying it.
 * **Shared memory needs two headers** from the server, `Cross-Origin-Opener-Policy`
-  and `Cross-Origin-Embedder-Policy`. `wasm-web dev` sends them; GitHub Pages
+  and `Cross-Origin-Embedder-Policy`. `super-crunch-ui dev` sends them; GitHub Pages
   does not.
 
 ## Coverage
@@ -118,7 +118,7 @@ Generated from 349 web standards. The bindings have **2645 types and 11652 membe
 
 ### Covered
 
-Every line is a Cargo feature of `wasm-web-api`. Being listed says that the bindings exist, not that all browsers implement the standard: check with `has("...")`.
+Every line is a Cargo feature of `super-crunch-ui-api`. Being listed says that the bindings exist, not that all browsers implement the standard: check with `has("...")`.
 
 | feature | types | members | left out |
 |---|--:|--:|--:|

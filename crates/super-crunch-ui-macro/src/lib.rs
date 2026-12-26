@@ -198,7 +198,7 @@ fn generate(mut nodes: Vec<Node>) -> syn::Result<TokenStream> {
     let result = if nodes.len() == 1 && matches!(nodes[0], Node::Element(_)) {
         let Some(Node::Element(root)) = nodes.pop() else { unreachable!() };
         g.element(root, 0, true)?;
-        quote!(::wasm_web::View::one(__base))
+        quote!(::super_crunch_ui::View::one(__base))
     } else {
         // Several roots, or one whose nodes can change: keep them between two
         // markers, so that they can be found again.
@@ -213,13 +213,13 @@ fn generate(mut nodes: Vec<Node>) -> syn::Result<TokenStream> {
         g.parts.push(quote!(Close));
         let last = g.bound;
         g.bound += 1;
-        quote!(::wasm_web::View::range(__base, __base + 1, __base + #last))
+        quote!(::super_crunch_ui::View::range(__base, __base + 1, __base + #last))
     };
     let Gen { parts, bound, code } = g;
     Ok(quote! {{
-        static __TEMPLATE: ::wasm_web::__private::Template = {
-            use ::wasm_web::__private::Part::*;
-            ::wasm_web::__private::Template::new(&[#(#parts),*], #bound)
+        static __TEMPLATE: ::super_crunch_ui::__private::Template = {
+            use ::super_crunch_ui::__private::Part::*;
+            ::super_crunch_ui::__private::Template::new(&[#(#parts),*], #bound)
         };
         let __base: u32 = __TEMPLATE.instantiate();
         #(#code)*
@@ -229,7 +229,7 @@ fn generate(mut nodes: Vec<Node>) -> syn::Result<TokenStream> {
 
 fn name_static(name: &str) -> TokenStream {
     quote!({
-        static __NAME: ::wasm_web::__private::Name = ::wasm_web::__private::Name::new(#name);
+        static __NAME: ::super_crunch_ui::__private::Name = ::super_crunch_ui::__private::Name::new(#name);
         &__NAME
     })
 }
@@ -249,7 +249,7 @@ impl Gen {
             Node::Hole(expr, span) => {
                 self.parts.push(quote!(Hole));
                 let id = self.bind();
-                self.code.push(quote_spanned!(span=> ::wasm_web::__private::child(#id, #only_child, #expr);));
+                self.code.push(quote_spanned!(span=> ::super_crunch_ui::__private::child(#id, #only_child, #expr);));
             }
             Node::Element(element) => self.element(element, ns, false)?,
         }
@@ -326,7 +326,7 @@ impl Gen {
                     if !children.is_empty() {
                         return Err(syn::Error::new(span, "an opaque element is filled by other code, so it cannot have children"));
                     }
-                    early.push(quote!(::wasm_web::__private::opaque(__id);));
+                    early.push(quote!(::super_crunch_ui::__private::opaque(__id);));
                     continue;
                 }
                 (None, AttrValue::Static(value)) => {
@@ -344,12 +344,12 @@ impl Gen {
             };
             let target = |target: &str| {
                 let target = Ident::new(target, Span::call_site());
-                quote_spanned!(span=> ::wasm_web::__private::bind(__id, #key, ::wasm_web::__private::Target::#target, #preset, #expr);)
+                quote_spanned!(span=> ::super_crunch_ui::__private::bind(__id, #key, ::super_crunch_ui::__private::Target::#target, #preset, #expr);)
             };
             match prefix.as_deref() {
-                None if name == "ref" => early.push(quote_spanned!(span=> ::wasm_web::NodeRef::attach(#expr, __id);)),
+                None if name == "ref" => early.push(quote_spanned!(span=> ::super_crunch_ui::NodeRef::attach(#expr, __id);)),
                 None if is_control && (name == "value" || name == "checked") => {
-                    controls.push((name, expr, quote!(|_: &::wasm_web::Event| {})));
+                    controls.push((name, expr, quote!(|_: &::super_crunch_ui::Event| {})));
                 }
                 None if name.starts_with("aria-") => early.push(target("Aria")),
                 None => early.push(target("Attr")),
@@ -357,14 +357,14 @@ impl Gen {
                 Some("class") => early.push(target(if only_class { "OnlyClass" } else { "Class" })),
                 Some("style") => early.push(target("Style")),
                 Some("on") if is_control && name == edit_event => edit_handler = Some((key, expr)),
-                Some("on") => early.push(quote_spanned!(span=> ::wasm_web::__private::listen(__id, #key, #expr);)),
+                Some("on") => early.push(quote_spanned!(span=> ::super_crunch_ui::__private::listen(__id, #key, #expr);)),
                 Some("bind") => {
                     let read = match name.as_str() {
                         "value" => quote!(__e.value().to_string()),
                         "checked" => quote!(__e.checked()),
                         _ => return Err(syn::Error::new(span, "only `bind:value` and `bind:checked` exist")),
                     };
-                    let handler = quote!(move |__e: &::wasm_web::Event| __signal.set(#read));
+                    let handler = quote!(move |__e: &::super_crunch_ui::Event| __signal.set(#read));
                     controls.push((name, expr, handler));
                 }
                 Some(other) => {
@@ -383,19 +383,19 @@ impl Gen {
             (Some((name, value, sync)), handler) => {
                 let key = name_static(&name);
                 let event = name_static(edit_event);
-                let handler = handler.map_or(quote!(|_: &::wasm_web::Event| {}), |(_, h)| h);
+                let handler = handler.map_or(quote!(|_: &::super_crunch_ui::Event| {}), |(_, h)| h);
                 late.push(quote_spanned!(span=> {
                     let __signal = #value;
                     let mut __sync = #sync;
-                    let mut __handler = ::wasm_web::__private::handler(#handler);
-                    ::wasm_web::__private::control(__id, #key, __signal, #event, move |__e| {
+                    let mut __handler = ::super_crunch_ui::__private::handler(#handler);
+                    ::super_crunch_ui::__private::control(__id, #key, __signal, #event, move |__e| {
                         __sync(__e);
                         __handler(__e);
                     });
                 }));
             }
             (None, Some((key, handler))) => {
-                early.push(quote!(::wasm_web::__private::listen(__id, #key, #handler);));
+                early.push(quote!(::super_crunch_ui::__private::listen(__id, #key, #handler);));
             }
             (None, None) => {}
         }

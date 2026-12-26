@@ -5,7 +5,7 @@
 //! synchronously. The DOM is never read or diffed.
 //!
 //! ```
-//! use wasm_web::*;
+//! use super_crunch_ui::*;
 //!
 //! fn counter() -> View {
 //!     let count = signal(0);
@@ -42,7 +42,7 @@ pub use platform::{Timer, frames, log, next_frame, now, request_frame, set_inter
 pub use runtime::{after_update, flush, live_counts, on_cleanup, spawn, untrack};
 pub use signal::{Memo, ReadSignal, Selector, Signal, effect, memo, selector, signal};
 pub use view::{Child, Either, View, show, show_or};
-pub use wasm_web_macro::view;
+pub use super_crunch_ui_macro::view;
 
 /// Used by generated code. Not a public API.
 #[doc(hidden)]
@@ -149,7 +149,7 @@ pub mod __private {
                     let Some(JsValue::Object(request)) = args.into_iter().next() else { return JsValue::Undefined };
                     promise(async move { Ok(handler(request).await) }).map_or(JsValue::Undefined, JsValue::Object)
                 });
-                let _ = global().set("__wasmWebFetch", &callback);
+                let _ = global().set("__superCrunchFetch", &callback);
                 std::mem::forget(callback); // as long as the worker runs
             });
             publish_batch();

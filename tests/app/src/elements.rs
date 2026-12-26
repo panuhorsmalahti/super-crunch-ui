@@ -1,7 +1,7 @@
 //! Generated from the element index of the HTML standard, obsolete ones included.
 //! Every element gets a dynamic attribute, and those with content a reactive child.
 
-use wasm_web::*;
+use super_crunch_ui::*;
 
 pub const COUNT: usize = 139;
 

@@ -1,12 +1,12 @@
-// Template for the service worker of `wasm-web build --offline`, which fills in
+// Template for the service worker of `super-crunch-ui build --offline`, which fills in
 // VERSION and FILES. RUST is true if the app has a `service_worker!` handler.
-import { run } from './wasm-web/index.js';
+import { run } from './super-crunch-ui/index.js';
 
 const VERSION = '__VERSION__';
 const FILES = ['__FILES__'];
 const RUST = '__RUST__';
 
-const PREFIX = `wasm-web:${registration.scope}:`;
+const PREFIX = `super-crunch-ui:${registration.scope}:`;
 const CACHE = PREFIX + VERSION;
 
 addEventListener('install', (event) => {
@@ -28,7 +28,7 @@ let handler; // started when first needed: the browser stops idle workers
 const startHandler = async () => {
   const response = (await caches.match('./app.wasm', { cacheName: CACHE })) ?? (await fetch('./app.wasm'));
   await run(response, { entry: 'ww_service_worker' });
-  return globalThis.__wasmWebFetch;
+  return globalThis.__superCrunchFetch;
 };
 
 async function respond(request) {

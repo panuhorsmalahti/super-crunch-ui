@@ -1,5 +1,5 @@
 // Lets wasm use any JS object: properties, methods, constructors, callbacks.
-// Values travel in the format of `proto::value` in crates/wasm-web/src/proto.rs.
+// Values travel in the format of `proto::value` in crates/super-crunch-ui/src/proto.rs.
 
 const TYPED_ARRAYS = [Uint8Array, Int8Array, Uint16Array, Int16Array, Uint32Array, Int32Array, Float32Array, Float64Array];
 
@@ -116,7 +116,7 @@ export function createBridge(host) {
       case 14: return literal(w[at++], w[at++]);
       case 15: return MISSING;
     }
-    throw new Error('wasm-web: malformed value');
+    throw new Error('super-crunch-ui: malformed value');
   }
 
   /** Decode everything up to `end`. The cursor is global, so it is saved. */

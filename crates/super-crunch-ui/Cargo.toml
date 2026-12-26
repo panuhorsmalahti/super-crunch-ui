@@ -1,5 +1,5 @@
 [package]
-name = "wasm-web"
+name = "super-crunch-ui"
 description = "UI framework that runs all application logic in WebAssembly and emits batched DOM operations"
 version.workspace = true
 edition.workspace = true
@@ -12,11 +12,11 @@ verify = []
 json = ["dep:serde", "dep:serde_json"]
 
 [dependencies]
-wasm-web-macro = { path = "../wasm-web-macro" }
+super-crunch-ui-macro = { path = "../super-crunch-ui-macro" }
 serde = { version = "1", optional = true }
 serde_json = { version = "1", optional = true }
 
 [dev-dependencies]
 # Tests assert against the mirror.
-wasm-web = { path = ".", features = ["verify", "json"] }
+super-crunch-ui = { path = ".", features = ["verify", "json"] }
 serde = { version = "1", features = ["derive"] }

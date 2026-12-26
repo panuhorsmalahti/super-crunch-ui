@@ -8,5 +8,5 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
-wasm-web = { workspace = true, features = ["json"] }
+super-crunch-ui = { workspace = true, features = ["json"] }
 serde = { version = "1", features = ["derive"] }

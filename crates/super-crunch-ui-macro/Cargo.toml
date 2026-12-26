@@ -1,6 +1,6 @@
 [package]
-name = "wasm-web-macro"
-description = "The view! macro for wasm-web"
+name = "super-crunch-ui-macro"
+description = "The view! macro for super-crunch-ui"
 version.workspace = true
 edition.workspace = true
 

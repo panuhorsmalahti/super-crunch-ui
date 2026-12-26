@@ -25,7 +25,7 @@ async function open(path) {
   return { page, finish: async () => { await page.close(); assert.deepEqual(problems, []); } };
 }
 
-for (const framework of ['wasm-web', 'react', 'solid', 'vanilla']) {
+for (const framework of ['super-crunch-ui', 'react', 'solid', 'vanilla']) {
   test(`${framework}: grid and table work from disk`, async () => {
     const grid = await open(`grid/${framework}/index.html`);
     await grid.page.waitForFunction(() => Number(document.querySelector('#fps')?.textContent) > 0);
@@ -35,7 +35,7 @@ for (const framework of ['wasm-web', 'react', 'solid', 'vanilla']) {
     await grid.finish();
 
     const rows = await open(`rows/${framework}/index.html`);
-    if (framework === 'wasm-web') await rows.page.waitForFunction(() => window.app);
+    if (framework === 'super-crunch-ui') await rows.page.waitForFunction(() => window.app);
     await rows.page.click('#run');
     await rows.page.waitForFunction(() => document.querySelectorAll('#tbody tr').length === 1000);
     await rows.finish();

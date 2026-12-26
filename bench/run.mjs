@@ -16,7 +16,7 @@ const flag = (name, fallback) => {
   return i < 0 ? fallback : Number(process.argv[i + 1]);
 };
 const rounds = flag('rounds', 5);
-const FRAMEWORKS = ['vanilla', 'wasm-web', 'solid', 'react'];
+const FRAMEWORKS = ['vanilla', 'super-crunch-ui', 'solid', 'react'];
 
 // `before` runs ahead of every sample, and is not timed.
 const OPERATIONS = [
@@ -47,7 +47,7 @@ for (let round = 0; round < rounds; round++) {
     const framework = FRAMEWORKS[(k + round) % FRAMEWORKS.length];
     const page = await browser.newPage();
     await page.goto(`${server.url}rows/${framework}/`);
-    await page.waitForFunction((f) => (f === 'wasm-web' ? window.app : document.querySelector('#run')), framework);
+    await page.waitForFunction((f) => (f === 'super-crunch-ui' ? window.app : document.querySelector('#run')), framework);
     for (const operation of OPERATIONS) {
       const samples = await page.evaluate(measure, operation);
       results[operation.name][framework].script.push(...samples.map((s) => s[0]));

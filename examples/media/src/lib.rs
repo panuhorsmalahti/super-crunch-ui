@@ -5,9 +5,9 @@ mod gpu;
 
 use std::cell::Cell;
 use std::rc::Rc;
-use wasm_web::js::{self, JsError, queued};
-use wasm_web::*;
-use wasm_web_api::{
+use super_crunch_ui::js::{self, JsError, queued};
+use super_crunch_ui::*;
+use super_crunch_ui_api::{
     AudioContext, CanvasRenderingContext2D, HTMLCanvasElement, HTMLVideoElement, Interface, OscillatorNode,
 };
 

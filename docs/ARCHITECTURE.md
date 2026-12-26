@@ -105,7 +105,7 @@ not needed join the current batch, in order with the DOM operations around them.
 Promises are futures, run by an executor that is part of the runtime. Tasks run in
 the microtask of the promise that wakes them, so awaiting adds no delay.
 
-`crates/wasm-web-api` is generated from the WebIDL of all web standards. Every
+`crates/super-crunch-ui-api` is generated from the WebIDL of all web standards. Every
 method is a thin wrapper over the primitives, and the linker drops unused ones.
 
 Workers instantiate the same module with a memory of their own and start at a

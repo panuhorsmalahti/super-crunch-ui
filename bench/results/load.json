@@ -10,12 +10,12 @@
         "ready": 240.0849999934435,
         "kB": 1.8046875
       },
-      "wasm-web": {
+      "super-crunch-ui": {
         "painted": 268.0100000053644,
         "ready": 477.42000000178814,
         "kB": 57.1181640625
       },
-      "wasm-web, not prerendered": {
+      "super-crunch-ui, not prerendered": {
         "painted": 311.52000001072884,
         "ready": 100.19000001251698,
         "kB": 36.7158203125
@@ -38,12 +38,12 @@
         "ready": 1016.375,
         "kB": 1.8046875
       },
-      "wasm-web": {
+      "super-crunch-ui": {
         "painted": 338.1850000023842,
         "ready": 2982.030000001192,
         "kB": 57.1181640625
       },
-      "wasm-web, not prerendered": {
+      "super-crunch-ui, not prerendered": {
         "painted": 1235.2400000095367,
         "ready": 415.2300000041723,
         "kB": 36.7158203125
@@ -66,12 +66,12 @@
         "ready": 1197.6700000017881,
         "kB": 1.8046875
       },
-      "wasm-web": {
+      "super-crunch-ui": {
         "painted": 431.5300000011921,
         "ready": 2994.625,
         "kB": 57.1181640625
       },
-      "wasm-web, not prerendered": {
+      "super-crunch-ui, not prerendered": {
         "painted": 1691.6599999964237,
         "ready": 797.0949999988079,
         "kB": 36.7158203125

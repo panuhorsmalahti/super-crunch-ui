@@ -11,7 +11,7 @@ import { build } from '../bin/build.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 const OUT = join(ROOT, 'site');
-const FRAMEWORKS = [['wasm-web', 'wasm-web'], ['react', 'React'], ['react-tuned', 'React, tuned'], ['solid', 'Solid'], ['vanilla', 'Plain JavaScript']];
+const FRAMEWORKS = [['super-crunch-ui', 'super-crunch-ui'], ['react', 'React'], ['react-tuned', 'React, tuned'], ['solid', 'Solid'], ['vanilla', 'Plain JavaScript']];
 
 await buildAll(['rows', 'grid'], { out: OUT, singleFile: true });
 for (const name of ['board', 'media']) {
@@ -53,7 +53,7 @@ const groups = [...new Set(results.map((t) => t.group))];
 const versions = (app) => FRAMEWORKS.filter(([id]) => app === 'grid' || id !== 'react-tuned')
   .map(([id, name]) => `<a href="./${app}/${id === 'react-tuned' ? 'react/index.html?tuned' : `${id}/index.html`}">${name}</a>`).join(' · ');
 
-await writeFile(join(OUT, 'index.html'), page('wasm-web', `
+await writeFile(join(OUT, 'index.html'), page('super-crunch-ui', `
 main { max-width: 900px; margin: 0 auto; padding: 32px 20px 64px; }
 h1 { margin: 0; font-size: 28px; } h2 { margin: 40px 0 8px; font-size: 20px; } h3 { margin: 20px 0 0; font-size: 15px; }
 ul { padding-left: 20px; } li { margin: 8px 0; }
@@ -63,7 +63,7 @@ table { border-collapse: collapse; font-size: 13px; font-variant-numeric: tabula
 th, td { padding: 4px 12px 4px 0; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
 th[scope=row] { font-weight: 400; text-align: left; }
 .best { font-weight: 700; color: var(--accent); }`, `<main>
-<h1>wasm-web</h1>
+<h1>super-crunch-ui</h1>
 <p>A UI framework that keeps all application logic in WebAssembly and changes the DOM through batches of operations.</p>
 
 <h2>Compare</h2>
@@ -82,7 +82,7 @@ th[scope=row] { font-weight: 400; text-align: left; }
 <h2>Measurements</h2>
 <p class="note">${escape(environment ?? 'No results yet: run the benchmarks first.')}. The best of each row is highlighted.
 In the grid, most of a frame is the browser's own style, layout and paint work, which no framework can avoid. At 100 x 100 on a fast computer, every version reaches 60 frames per second; differences show with larger grids and slower processors.
-React and Solid pages are rendered in the browser here. With a server or a prerendering step, which wasm-web has built in, they too would paint earlier.</p>
+React and Solid pages are rendered in the browser here. With a server or a prerendering step, which super-crunch-ui has built in, they too would paint earlier.</p>
 ${groups.map((g) => `<h2>${escape(g)}</h2>${results.filter((t) => t.group === g).map(table).join('')}`).join('\n')}
 </main>`));
 
@@ -98,7 +98,7 @@ input:checked + span { background: var(--accent); color: light-dark(#fff, #0d111
 input:focus-visible + span { outline: 2px solid; }
 p { margin: 0; color: var(--soft); font-size: 13px; }
 iframe { flex: 1; border: 0; width: 100%; }`, `<nav>
-<a href="./index.html">wasm-web</a>
+<a href="./index.html">super-crunch-ui</a>
 <fieldset id="app"><label><input type="radio" name="app" value="grid" checked><span>Grid</span></label><label><input type="radio" name="app" value="rows"><span>Table</span></label></fieldset>
 <fieldset id="framework">${FRAMEWORKS.map(([id, name], i) => `<label><input type="radio" name="framework" value="${id}"${i ? '' : ' checked'}><span>${name}</span></label>`).join('')}</fieldset>
 <p>One runs at a time: together they would compete for the same thread.</p>

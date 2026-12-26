@@ -2,13 +2,13 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>wasm-web rows</title>
+<title>super-crunch-ui rows</title>
 <link rel="stylesheet" href="./rows.css">
 </head>
 <body>
 <div id="main"><!--app--></div>
 <script type="module">
-import { mount } from './wasm-web/index.js';
+import { mount } from './super-crunch-ui/index.js';
 window.app = await mount('./app.wasm', { root: document.getElementById('main') });
 </script>
 </body>

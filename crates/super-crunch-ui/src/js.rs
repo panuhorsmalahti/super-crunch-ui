@@ -1,7 +1,7 @@
 //! Two-way access to everything in the JS world.
 //!
 //! ```no_run
-//! use wasm_web::js;
+//! use super_crunch_ui::js;
 //!
 //! # fn demo() -> Result<(), js::JsError> {
 //! let navigator = js::global().get("navigator")?.object()?;
@@ -810,7 +810,7 @@ pub(crate) fn run_callback(id: u32, args: Vec<JsValue>) -> *const u32 {
     let result = f.map_or(JsValue::Undefined, |slot| match slot.f.try_borrow_mut() {
         Ok(mut f) => runtime::with_context(slot.owner, runtime::NIL, || f(args)),
         Err(_) => {
-            crate::platform::write_log("wasm-web: a callback was called while it was already running", true);
+            crate::platform::write_log("super-crunch-ui: a callback was called while it was already running", true);
             JsValue::Undefined
         }
     });

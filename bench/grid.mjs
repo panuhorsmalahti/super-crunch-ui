@@ -11,7 +11,7 @@ import { chromium } from 'playwright';
 import { serve } from '../bin/serve.mjs';
 import { buildAll } from './build.mjs';
 
-const VERSIONS = { vanilla: 'vanilla/', 'wasm-web': 'wasm-web/', solid: 'solid/', 'react (tuned)': 'react/?tuned', react: 'react/' };
+const VERSIONS = { vanilla: 'vanilla/', 'super-crunch-ui': 'super-crunch-ui/', solid: 'solid/', 'react (tuned)': 'react/?tuned', react: 'react/' };
 const LOADS = [
   { size: 100, percent: 1 }, { size: 100, percent: 10 }, { size: 100, percent: 50 }, { size: 200, percent: 10 }, { size: 200, percent: 50 },
   { size: 300, percent: 10 }, { size: 300, percent: 50 },

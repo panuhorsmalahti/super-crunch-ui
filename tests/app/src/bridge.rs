@@ -4,9 +4,9 @@
 use serde::{Deserialize, Serialize};
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
-use wasm_web::js::{self, Callback, JsError, JsObject, JsValue, Record, Typed, TypedView, promise, queued};
-use wasm_web::web::{self, SharedBytes, SocketEvent, Worker, WorkerScope};
-use wasm_web::*;
+use super_crunch_ui::js::{self, Callback, JsError, JsObject, JsValue, Record, Typed, TypedView, promise, queued};
+use super_crunch_ui::web::{self, SharedBytes, SocketEvent, Worker, WorkerScope};
+use super_crunch_ui::*;
 
 type Outcome = Result<(), String>;
 

@@ -1,6 +1,6 @@
 //! Hand-written wrappers for the browser APIs that most apps need.
 //!
-//! Everything else is in the generated `wasm-web-api` crate, or reachable by
+//! Everything else is in the generated `super-crunch-ui-api` crate, or reachable by
 //! name through [`crate::js`]. During prerendering none of these exist; calls
 //! fail with an error whose `is_unavailable()` is true, and signals keep their
 //! defaults.

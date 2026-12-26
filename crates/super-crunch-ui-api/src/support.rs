@@ -1,6 +1,6 @@
 //! What the generated code is made of.
 
-pub use wasm_web::js::{
+pub use super_crunch_ui::js::{
     self, Callback, Encoder, FromJs, JsError, JsObject, JsValue, Opt, Promise, Spread, ToJs,
 };
 use std::rc::Rc;

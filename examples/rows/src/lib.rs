@@ -1,6 +1,6 @@
 //! The table from js-framework-benchmark, used by `npm run bench`.
 
-use wasm_web::*;
+use super_crunch_ui::*;
 
 const ADJECTIVES: &[&str] = &[
     "pretty", "large", "big", "small", "tall", "short", "long", "handsome", "plain", "quaint", "clean", "elegant",
@@ -78,7 +78,7 @@ fn app() -> View {
     view! {
         <div class="container">
             <div class="jumbotron">
-                <h1>"wasm-web"</h1>
+                <h1>"super-crunch-ui"</h1>
                 <div class="row">
                     {button("run", "Create 1,000 rows", move || rows.set(make(1_000)))}
                     {button("runlots", "Create 10,000 rows", move || rows.set(make(10_000)))}

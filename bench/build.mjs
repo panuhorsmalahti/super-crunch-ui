@@ -27,7 +27,7 @@ const page = (app, name) => `<!doctype html>
 export async function buildAll(apps = ['rows', 'grid'], { out: root = OUT, singleFile = false } = {}) {
   await rm(root, { recursive: true, force: true });
   for (const app of apps) {
-    await buildWasm(join(ROOT, 'examples', app), { out: join(root, app, 'wasm-web'), singleFile });
+    await buildWasm(join(ROOT, 'examples', app), { out: join(root, app, 'super-crunch-ui'), singleFile });
     for (const [name, ext] of [['vanilla', 'js'], ['react', 'jsx'], ['solid', 'jsx']]) {
       const out = join(root, app, name);
       await mkdir(out, { recursive: true });
@@ -40,7 +40,7 @@ export async function buildAll(apps = ['rows', 'grid'], { out: root = OUT, singl
       const code = result.outputFiles[0].text;
       let html = page(app, name);
       await cp(join(ROOT, 'examples', app, 'public', `${app}.css`), join(out, `${app}.css`));
-      html = await inlineStyles(html, out); // as in a wasm-web build
+      html = await inlineStyles(html, out); // as in a super-crunch-ui build
       if (singleFile) {
         html = html.replace('<script type="module" src="./app.js"></script>', () => `<script type="module">${code.replaceAll('</script', '<\\/script')}</script>`);
       } else {

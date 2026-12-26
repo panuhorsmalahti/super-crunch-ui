@@ -5,10 +5,10 @@ import { build } from './build.mjs';
 import { serve } from './serve.mjs';
 
 const usage = `Usage:
-  wasm-web build <app>...           optimized, prerendered build in <app>/dist
+  super-crunch-ui build <app>...           optimized, prerendered build in <app>/dist
       --single-file                 one index.html that also opens from disk
       --offline                     add a service worker, for use without a network
-  wasm-web dev <app> [--port 8080]  serve with live reload and DOM verification
+  super-crunch-ui dev <app> [--port 8080]  serve with live reload and DOM verification
 
 An app is a directory with a Cargo.toml and an index.html.`;
 

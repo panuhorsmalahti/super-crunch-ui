@@ -224,7 +224,7 @@ impl Default for WorkerUrls {
     }
 }
 
-/// Register the service worker that `wasm-web build --offline` generates, or one
+/// Register the service worker that `super-crunch-ui build --offline` generates, or one
 /// of your own.
 pub async fn register_service_worker(urls: WorkerUrls) -> Result<JsObject, JsError> {
     let container = js::global().get("navigator")?.object()?.get("serviceWorker")?.object()?;

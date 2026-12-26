@@ -1,7 +1,7 @@
 # Protocol
 
 The interface between a wasm module and `js/index.js`, version 2. Any language can
-implement it. The constants are in `crates/wasm-web/src/proto.rs`. All numbers are
+implement it. The constants are in `crates/super-crunch-ui/src/proto.rs`. All numbers are
 little-endian, and all words are `u32` at aligned addresses.
 
 ## Exports
@@ -20,7 +20,7 @@ little-endian, and all words are `u32` at aligned addresses.
 | `ww_callback(id, args, count) -> ptr` | JS called a callback; returns an encoded value |
 | `ww_worker(entry)` | run a function of the module's table, in a worker |
 | `ww_mirror() -> bool` | publish the module's own copy of the document, or return false |
-| `ww_service_worker()` | optional; sets `globalThis.__wasmWebFetch` |
+| `ww_service_worker()` | optional; sets `globalThis.__superCrunchFetch` |
 
 After each of these calls, except the two that allocate, JS applies the batch. If
 JS code called by wasm calls back into wasm, only the outermost call does.

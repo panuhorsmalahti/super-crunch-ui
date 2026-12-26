@@ -8,5 +8,5 @@ publish = false
 crate-type = ["cdylib"]
 
 [dependencies]
-wasm-web.workspace = true
-wasm-web-api = { path = "../../crates/wasm-web-api", features = ["html", "webgl1", "webgpu", "webaudio", "mediacapture-fromelement"] }
+super-crunch-ui.workspace = true
+super-crunch-ui-api = { path = "../../crates/super-crunch-ui-api", features = ["html", "webgl1", "webgpu", "webaudio", "mediacapture-fromelement"] }

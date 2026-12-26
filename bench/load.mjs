@@ -3,9 +3,9 @@
 //   painted  first contentful paint
 //   ready    the grid of 300 x 300 boxes is there and changing it works
 //
-// The wasm-web build ships its first screen as HTML. React and Solid can do the
+// The super-crunch-ui build ships its first screen as HTML. React and Solid can do the
 // same with a server or a prerendering step, which these versions do not have.
-// For a like-for-like comparison there is wasm-web without it, too.
+// For a like-for-like comparison there is super-crunch-ui without it, too.
 import { cp, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { cpus } from 'node:os';
 import { join } from 'node:path';
@@ -13,7 +13,7 @@ import { chromium } from 'playwright';
 import { serve } from '../bin/serve.mjs';
 import { buildAll } from './build.mjs';
 
-const VERSIONS = ['vanilla', 'wasm-web', 'wasm-web, not prerendered', 'solid', 'react'];
+const VERSIONS = ['vanilla', 'super-crunch-ui', 'super-crunch-ui, not prerendered', 'solid', 'react'];
 const CONDITIONS = {
   'this machine, no delay': {},
   'fast 4G, 4x slower CPU': { latency: 60, kbps: 9000, slowdown: 4 },
@@ -22,9 +22,9 @@ const CONDITIONS = {
 const ROUNDS = 7;
 
 const out = await buildAll(['grid']);
-const bare = join(out, 'grid', 'wasm-web, not prerendered');
-await cp(join(out, 'grid', 'wasm-web'), bare, { recursive: true });
-const page = await readFile(join(out, 'grid', 'wasm-web', 'index.html'), 'utf8');
+const bare = join(out, 'grid', 'super-crunch-ui, not prerendered');
+await cp(join(out, 'grid', 'super-crunch-ui'), bare, { recursive: true });
+const page = await readFile(join(out, 'grid', 'super-crunch-ui', 'index.html'), 'utf8');
 await writeFile(join(bare, 'index.html'), page.replace(/<div id="main">[\s\S]*(?=<\/div>\s*<script)/, '<div id="main">'));
 
 const server = await serve(out);

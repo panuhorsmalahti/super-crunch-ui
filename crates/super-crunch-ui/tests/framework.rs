@@ -3,8 +3,8 @@
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
-use wasm_web::testing::{act, fire, html, last_ops, mirror_nodes};
-use wasm_web::*;
+use super_crunch_ui::testing::{act, fire, html, last_ops, mirror_nodes};
+use super_crunch_ui::*;
 
 fn counter() -> (Rc<Cell<u32>>, impl Fn()) {
     let n = Rc::new(Cell::new(0));

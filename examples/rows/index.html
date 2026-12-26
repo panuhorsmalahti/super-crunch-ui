@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>wasm-web rows</title>
+<link rel="stylesheet" href="./rows.css">
+</head>
+<body>
+<div id="main"><!--app--></div>
+<script type="module">
+import { mount } from './wasm-web/index.js';
+window.app = await mount('./app.wasm', { root: document.getElementById('main') });
+</script>
+</body>
+</html>

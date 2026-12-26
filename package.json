@@ -1,0 +1,50 @@
+{
+  "name": "wasm-web",
+  "version": "0.1.0",
+  "description": "UI framework that runs all application logic in WebAssembly and emits batched DOM operations",
+  "type": "module",
+  "exports": {
+    ".": {
+      "types": "./js/index.d.ts",
+      "default": "./js/index.js"
+    }
+  },
+  "types": "./js/index.d.ts",
+  "bin": {
+    "wasm-web": "bin/wasm-web.mjs"
+  },
+  "files": [
+    "js",
+    "bin"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "node bin/wasm-web.mjs dev examples/board",
+    "build": "node bin/wasm-web.mjs build examples/board examples/grid examples/rows examples/media --single-file",
+    "site": "node tools/site.mjs",
+    "test": "cargo test --workspace && node --test --test-concurrency=1 tests/*.test.mjs",
+    "bindings": "node tools/bindings.mjs",
+    "bench": "node bench/run.mjs",
+    "bench:grid": "node bench/grid.mjs",
+    "bench:load": "node bench/load.mjs",
+    "bench:bridge": "node bench/bridge.mjs",
+    "bench:report": "node bench/report.mjs",
+    "bench:serve": "node bench/run.mjs --serve"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.29.21",
+    "@webref/idl": "^3.88.3",
+    "babel-preset-solid": "^1.9.19",
+    "binaryen": "^134.0.0",
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "solid-js": "^1.9.21",
+    "typescript": "^7.1.2",
+    "webidl2": "^24.5.0",
+    "ws": "^8.23.4"
+  }
+}

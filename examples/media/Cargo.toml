@@ -1,0 +1,12 @@
+[package]
+name = "media"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+wasm-web.workspace = true
+wasm-web-api = { path = "../../crates/wasm-web-api", features = ["html", "webgl1", "webgpu", "webaudio", "mediacapture-fromelement"] }

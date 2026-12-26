@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>wasm-web tests</title></head>
+<body>
+<div id="main"><!--app--></div>
+<script type="module">
+import { mount } from './wasm-web/index.js';
+window.mismatches = [];
+window.app = await mount('./app.wasm', {
+  root: document.getElementById('main'),
+  onMismatch: (found, when) => window.mismatches.push(...found.map((m) => ({ ...m, when }))),
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+:root { color-scheme: light dark; --line: light-dark(#d9dce1, #3a3f47); --card: light-dark(#fff, #24282e); --accent: #2f7d5b; }
+* { box-sizing: border-box; }
+body { margin: 0; font: 14px/1.4 system-ui, sans-serif; background: light-dark(#f3f4f6, #181b1f); }
+header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 20px; }
+header h1 { font-size: 18px; margin: 0; }
+#search { width: 220px; }
+input:not([type=checkbox]) { font: inherit; padding: 5px 8px; border: 1px solid var(--line); border-radius: 5px; background: var(--card); color: inherit; }
+button { font: inherit; padding: 4px 10px; border: 1px solid var(--line); border-radius: 5px; background: var(--card); color: inherit; cursor: pointer; }
+button:disabled { opacity: .4; cursor: default; }
+button[aria-pressed=true] { background: var(--accent); color: #fff; }
+.bar { height: 4px; background: var(--line); }
+.bar div { height: 100%; background: var(--accent); }
+main { display: grid; grid-template-columns: repeat(4, minmax(220px, 1fr)); gap: 16px; padding: 16px 20px; overflow-x: auto; align-items: start; }
+.column h2 { font-size: 14px; margin: 0 0 8px; }
+.column small { font-weight: 400; opacity: .6; }
+ol, ul { list-style: none; margin: 0; padding: 0; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 10px; margin-bottom: 10px; }
+.card.urgent { border-color: #c8553d; }
+.card.dragged { opacity: .4; }
+.top { display: flex; gap: 8px; align-items: center; }
+.title { flex: 1; min-width: 0; font-size: 14px; margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+.ring { width: 34px; flex: none; }
+.ring circle { fill: none; stroke: var(--line); stroke-width: 3; }
+.ring .value { stroke: var(--accent); transform: rotate(-90deg); transform-origin: center; }
+.ring text { font-size: 10px; text-anchor: middle; fill: currentColor; }
+.tags { margin: 6px 0; display: flex; gap: 6px; font-size: 12px; opacity: .7; }
+.steps .done { text-decoration: line-through; opacity: .6; }
+.add-step, .add-task { width: 100%; margin: 6px 0; }
+.actions { display: flex; gap: 4px; }
+.actions button { font-size: 12px; padding: 2px 7px; }
+.actions .remove { margin-left: auto; }
+.empty { opacity: .5; }

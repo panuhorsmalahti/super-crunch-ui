@@ -1,0 +1,11 @@
+[package]
+name = "rows"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+wasm-web.workspace = true

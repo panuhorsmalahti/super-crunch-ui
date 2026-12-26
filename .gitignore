@@ -1,0 +1,6 @@
+/target
+node_modules
+dist
+dist-dev
+/site
+.DS_Store

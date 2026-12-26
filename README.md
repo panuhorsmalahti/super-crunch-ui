@@ -53,27 +53,6 @@ Solid and plain JavaScript. `site/compare.html` switches between them.
   modules, and the rest has typed bindings generated from the web standards. See
   [docs/BROWSER_APIS.md](docs/BROWSER_APIS.md).
 
-## Is it a good idea?
-
-Yes, with limits you should know about. Measurements are in
-[docs/BENCHMARKS.md](docs/BENCHMARKS.md).
-
-* **Wasm cannot touch the DOM**, so every change passes through JS. Batching
-  makes that cheap enough: script time is well below React's, roughly level with
-  Solid's, and within a factor of two of hand-written JavaScript.
-* **The browser is usually the bottleneck.** Style, layout and paint cost the same
-  for everybody, and often take longer than the script. In a 100 x 100 grid on a
-  fast laptop, React reaches 60 frames per second as well. The difference shows
-  with larger documents and slower processors.
-* **Solid is close.** A good JS framework with fine-grained updates gets most of
-  the benefit. The case for wasm-web is strongest if you want Rust, have heavy
-  computation next to the UI, or value the verifier.
-* **Downloads are larger than Solid's**, and grow with the app. The prerendered
-  first screen hides that, but the page reacts to input only once wasm has
-  started.
-* **Single calls into browser APIs are slow** compared with JS, at 50 to 100 ns
-  each. Move data in bulk.
-
 ## Contents
 
 | | |

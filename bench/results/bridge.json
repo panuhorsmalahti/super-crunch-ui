@@ -1,11 +1,11 @@
 {
   "js": {
-    "withResult": 5.300000011920929,
-    "noResult": 4.8499999940395355
+    "withResult": 4.749999940395355,
+    "noResult": 4.750000089406967
   },
   "wasm": {
-    "withResult": 75,
-    "noResult": 89,
-    "queued": 58
+    "withResult": 74,
+    "noResult": 96,
+    "queued": 55
   }
 }

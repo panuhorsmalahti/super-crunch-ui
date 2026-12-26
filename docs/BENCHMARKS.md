@@ -19,10 +19,11 @@ npm run bench:report   # update the tables below
   most rows of "whole frame", which is why the differences there are smaller.
 * **Vanilla is the floor.** It knows exactly what to change and has no
   abstractions. Differences of a few percent around it are noise.
-* **Where super-crunch-ui beats vanilla in the grid**, at 50% changes, it is because of
-  batching. Boxes are picked at random, so some are picked several times. Vanilla
-  writes to the DOM each time, super-crunch-ui and plain React once per frame. Vanilla
-  could collect its changes too, and would then probably be ahead again.
+* **Where super-crunch-ui beats vanilla in the grid**, batching is at least part of
+  the reason. Boxes are picked at random, so some are picked several times.
+  Vanilla writes to the DOM each time, super-crunch-ui and plain React once per
+  frame. The more boxes change, the more this matters. Vanilla could collect its
+  changes too, which should close most of the gap.
 * **At 100 x 100, a fast laptop shows no difference in frame rate.** Every version
   reaches the 60 frames per second of the display, React included. What differs is
   how much of each frame is left for other work, and when a slower processor or a
@@ -50,31 +51,31 @@ Apple M3 Pro, headless Chromium 161.0.8219.4, 2026-12-26. The best value of each
 
 | | vanilla | super-crunch-ui | solid | react |
 |---|--:|--:|--:|--:|
-| create 1,000 rows | **1.46** | 2.01 | 2.06 | 4.94 |
-| replace 1,000 rows | **3.21** | 3.94 | 4.44 | 8.47 |
-| update every 10th of 1,000 | **0.11** | 0.22 | 0.27 | 0.79 |
-| select row | **0.03** | 0.05 | 0.09 | 0.53 |
-| swap rows | **0.06** | 0.16 | 0.30 | 4.76 |
-| remove row | **0.05** | 0.12 | 0.25 | 0.87 |
-| create 10,000 rows | **13.97** | 20.07 | 18.22 | 152.64 |
-| append 1,000 to 10,000 | **1.44** | 2.72 | 2.90 | 8.58 |
-| clear 1,000 rows | **2.16** | 2.68 | 2.55 | 4.12 |
-| relative to vanilla (geometric mean) | **1.00** | 1.71 | 2.20 | 8.37 |
+| create 1,000 rows | **1.55** | 2.15 | 2.11 | 4.72 |
+| replace 1,000 rows | **3.00** | 3.78 | 4.09 | 7.91 |
+| update every 10th of 1,000 | **0.09** | 0.24 | 0.25 | 0.72 |
+| select row | **0.03** | 0.05 | 0.09 | 0.45 |
+| swap rows | **0.05** | 0.16 | 0.28 | 4.35 |
+| remove row | **0.04** | 0.11 | 0.22 | 0.79 |
+| create 10,000 rows | **13.33** | 18.83 | 17.33 | 145.79 |
+| append 1,000 to 10,000 | **1.36** | 2.60 | 2.78 | 8.00 |
+| clear 1,000 rows | **2.03** | 2.71 | 2.48 | 4.36 |
+| relative to vanilla (geometric mean) | **1.00** | 1.87 | 2.28 | 8.63 |
 
 **Script, style and layout.** The same, plus the work the browser does because of it.
 
 | | vanilla | super-crunch-ui | solid | react |
 |---|--:|--:|--:|--:|
-| create 1,000 rows | **16.76** | 16.78 | 16.88 | 19.33 |
-| replace 1,000 rows | **17.90** | 18.70 | 19.04 | 22.98 |
-| update every 10th of 1,000 | 2.68 | **2.67** | 2.79 | 3.22 |
-| select row | **0.06** | 0.08 | 0.12 | 0.56 |
-| swap rows | **2.84** | 2.91 | 3.09 | 18.58 |
-| remove row | 4.47 | **4.35** | 4.40 | 5.02 |
-| create 10,000 rows | 180.28 | **171.30** | 184.53 | 321.77 |
-| append 1,000 to 10,000 | **40.25** | 43.63 | 40.36 | 50.33 |
-| clear 1,000 rows | **2.20** | 2.74 | 2.60 | 4.18 |
-| relative to vanilla (geometric mean) | **1.00** | 1.06 | 1.11 | 1.98 |
+| create 1,000 rows | 16.78 | 17.16 | **16.63** | 18.54 |
+| replace 1,000 rows | **16.42** | 17.61 | 17.64 | 21.66 |
+| update every 10th of 1,000 | **2.33** | 2.58 | 2.53 | 2.80 |
+| select row | **0.06** | 0.08 | 0.12 | 0.48 |
+| swap rows | **2.63** | 2.66 | 2.73 | 17.27 |
+| remove row | **3.97** | 3.99 | 4.10 | 4.31 |
+| create 10,000 rows | 172.07 | **161.08** | 176.26 | 309.51 |
+| append 1,000 to 10,000 | **36.40** | 38.96 | 37.58 | 44.05 |
+| clear 1,000 rows | **2.06** | 2.77 | 2.53 | 4.40 |
+| relative to vanilla (geometric mean) | **1.00** | 1.10 | 1.14 | 2.00 |
 
 ## Grid of boxes
 
@@ -82,29 +83,29 @@ Apple M3 Pro, headless Chromium 161.0.8219.4, 2026-12-26. The best value of each
 
 | | vanilla | super-crunch-ui | solid | react (tuned) | react |
 |---|--:|--:|--:|--:|--:|
-| 100 x 100, 1% | **0.11** | 0.17 | 0.18 | 1.23 | 1.35 |
-| 100 x 100, 10% | **0.45** | 0.69 | 1.23 | 2.12 | 2.02 |
-| 100 x 100, 50% | 1.48 | **1.40** | 3.09 | 3.54 | 2.69 |
-| 200 x 200, 10% | **1.83** | 2.21 | 4.40 | 18.18 | 8.73 |
-| 200 x 200, 50% | 6.51 | **5.14** | 19.83 | 20.51 | 11.61 |
-| 300 x 300, 10% | **4.55** | 5.19 | 13.65 | 25.63 | 20.79 |
-| 300 x 300, 50% | 21.80 | **12.29** | 55.98 | 60.18 | 32.02 |
-| 100 x 100, 10%, 4x slower CPU | **1.58** | 2.07 | 4.75 | 12.05 | 8.83 |
-| 100 x 100, 50%, 4x slower CPU | 5.64 | **5.09** | 14.64 | 17.53 | 11.76 |
+| 100 x 100, 1% | **0.14** | 0.17 | 0.26 | 1.58 | 1.51 |
+| 100 x 100, 10% | **0.41** | 0.58 | 1.19 | 1.88 | 1.88 |
+| 100 x 100, 50% | 0.98 | **0.87** | 2.66 | 2.84 | 2.41 |
+| 200 x 200, 10% | 1.67 | **1.51** | 4.21 | 15.39 | 8.30 |
+| 200 x 200, 50% | 5.92 | **3.80** | 18.77 | 18.07 | 11.23 |
+| 300 x 300, 10% | 4.53 | **3.66** | 13.34 | 24.53 | 19.84 |
+| 300 x 300, 50% | 17.50 | **9.51** | 51.66 | 55.28 | 28.54 |
+| 100 x 100, 10%, 4x slower CPU | **1.10** | 1.25 | 4.32 | 7.16 | 7.08 |
+| 100 x 100, 50%, 4x slower CPU | 4.13 | **3.55** | 10.89 | 14.05 | 10.36 |
 
 **Whole frame.** Milliseconds of main-thread work per frame: script, style, layout and paint. Median.
 
 | | vanilla | super-crunch-ui | solid | react (tuned) | react |
 |---|--:|--:|--:|--:|--:|
-| 100 x 100, 1% | **3.81** | 4.04 | 4.02 | 4.63 | 4.68 |
-| 100 x 100, 10% | **4.38** | 4.62 | 4.87 | 5.80 | 5.78 |
-| 100 x 100, 50% | 7.16 | **6.98** | 8.31 | 8.86 | 7.98 |
-| 200 x 200, 10% | **17.95** | 18.31 | 21.16 | 35.22 | 24.58 |
-| 200 x 200, 50% | 30.41 | **27.31** | 42.71 | 43.53 | 33.41 |
-| 300 x 300, 10% | 48.71 | **47.76** | 55.78 | 69.31 | 62.42 |
-| 300 x 300, 50% | 83.78 | **64.83** | 110.44 | 115.94 | 85.98 |
-| 100 x 100, 10%, 4x slower CPU | 16.95 | **16.19** | 20.41 | 30.48 | 23.76 |
-| 100 x 100, 50%, 4x slower CPU | 28.80 | **28.58** | 37.79 | 42.26 | 33.70 |
+| 100 x 100, 1% | 3.95 | **3.92** | 3.97 | 4.97 | 4.91 |
+| 100 x 100, 10% | **4.41** | 4.59 | 4.91 | 5.45 | 5.47 |
+| 100 x 100, 50% | 6.16 | **5.90** | 7.46 | 7.44 | 7.14 |
+| 200 x 200, 10% | 16.09 | **15.61** | 19.33 | 30.95 | 22.75 |
+| 200 x 200, 50% | 27.60 | **24.08** | 41.08 | 39.05 | 31.70 |
+| 300 x 300, 10% | 43.76 | **41.30** | 53.15 | 62.97 | 60.83 |
+| 300 x 300, 50% | 70.48 | **59.12** | 102.66 | 105.00 | 79.44 |
+| 100 x 100, 10%, 4x slower CPU | **13.90** | 14.11 | 18.30 | 20.44 | 20.71 |
+| 100 x 100, 50%, 4x slower CPU | 25.10 | **23.64** | 31.59 | 35.58 | 30.69 |
 
 **Frames per second.** The display allows 60.
 
@@ -113,12 +114,12 @@ Apple M3 Pro, headless Chromium 161.0.8219.4, 2026-12-26. The best value of each
 | 100 x 100, 1% | 60 | 60 | 60 | 60 | 60 |
 | 100 x 100, 10% | 60 | 60 | 60 | 60 | 60 |
 | 100 x 100, 50% | 60 | 60 | 60 | 60 | 60 |
-| 200 x 200, 10% | **48** | 47 | 43 | 28 | 40 |
-| 200 x 200, 50% | 32 | **36** | 23 | 23 | 30 |
-| 300 x 300, 10% | 20 | **21** | 17 | 14 | 16 |
-| 300 x 300, 50% | 11 | **15** | 9 | 8 | 11 |
-| 100 x 100, 10%, 4x slower CPU | **56** | 53 | 46 | 31 | 41 |
-| 100 x 100, 50%, 4x slower CPU | 32 | **35** | 25 | 24 | 29 |
+| 200 x 200, 10% | 58 | **59** | 40 | 32 | 40 |
+| 200 x 200, 50% | 36 | **40** | 24 | 25 | 31 |
+| 300 x 300, 10% | 22 | **24** | 18 | 16 | 17 |
+| 300 x 300, 50% | 14 | **17** | 9 | 10 | 12 |
+| 100 x 100, 10%, 4x slower CPU | **60** | **60** | 50 | 47 | 46 |
+| 100 x 100, 50%, 4x slower CPU | 39 | **42** | 32 | 29 | 32 |
 
 ## Loading the grid
 
@@ -126,23 +127,23 @@ Apple M3 Pro, headless Chromium 161.0.8219.4, 2026-12-26. The best value of each
 
 | | vanilla | super-crunch-ui | super-crunch-ui, not prerendered | solid | react |
 |---|--:|--:|--:|--:|--:|
-| this machine, no delay | 330 | **268** | 312 | 354 | 439 |
-| fast 4G, 4x slower CPU | 1303 | **338** | 1235 | 1349 | 1446 |
-| slow 4G, 4x slower CPU | 1499 | **432** | 1692 | 1599 | 1922 |
+| this machine, no delay | 304 | **258** | 281 | 329 | 351 |
+| fast 4G, 4x slower CPU | 1210 | **322** | 1122 | 1284 | 1403 |
+| slow 4G, 4x slower CPU | 1397 | **394** | 1482 | 1521 | 1847 |
 
 **Ready.** Milliseconds until the boxes change.
 
 | | vanilla | super-crunch-ui | super-crunch-ui, not prerendered | solid | react |
 |---|--:|--:|--:|--:|--:|
-| this machine, no delay | 240 | 477 | **100** | 275 | 326 |
-| fast 4G, 4x slower CPU | 1016 | 2982 | **415** | 1095 | 1200 |
-| slow 4G, 4x slower CPU | 1198 | 2995 | **797** | 1341 | 1670 |
+| this machine, no delay | 226 | 460 | **85** | 255 | 275 |
+| fast 4G, 4x slower CPU | 946 | 2762 | **376** | 1042 | 1162 |
+| slow 4G, 4x slower CPU | 1134 | 2861 | **723** | 1264 | 1602 |
 
 **Transferred.** Kilobytes, compressed.
 
 | | vanilla | super-crunch-ui | super-crunch-ui, not prerendered | solid | react |
 |---|--:|--:|--:|--:|--:|
-| whole page | **2** | 57 | 37 | 6 | 60 |
+| whole page | **2** | 57 | 36 | 6 | 60 |
 
 ## Browser API calls
 
@@ -150,5 +151,5 @@ Apple M3 Pro, headless Chromium 161.0.8219.4, 2026-12-26. The best value of each
 
 | | from JS | from wasm | queued in wasm |
 |---|--:|--:|--:|
-| Math.abs(x), with a result | **5** | 75 |  |
-| context.moveTo(x, y), without | **5** | 89 | 58 |
+| Math.abs(x), with a result | **5** | 74 |  |
+| context.moveTo(x, y), without | **5** | 96 | 55 |

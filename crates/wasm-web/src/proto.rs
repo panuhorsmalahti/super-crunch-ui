@@ -8,7 +8,7 @@
 //! Nothing here is Rust specific. See `PROTOCOL.md`; `js/index.js` holds the
 //! other copy of these constants, and `ABI_VERSION` must change with them.
 
-pub const ABI_VERSION: u32 = 1;
+pub const ABI_VERSION: u32 = 2;
 
 /// The element the app is mounted in.
 pub const ROOT: u32 = 0;
@@ -38,6 +38,7 @@ pub mod op {
     pub const INVOKE: u32 = 19; // invoke op, target, name pointer, name length, arg words, args...
     pub const RELEASE: u32 = 20; // release kind, id
     pub const OPAQUE: u32 = 21; // node: its contents belong to other code
+    pub const ONLY_CLASS: u32 = 22; // node, name, 0|1: the element's one possible class
 }
 
 /// Words inside `DEF_TEMPLATE`. Bound nodes get ids `base`, `base + 1`, ... in

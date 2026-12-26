@@ -4,7 +4,7 @@
 
 import { createBridge } from './bridge.js';
 
-const ABI_VERSION = 1;
+const ABI_VERSION = 2;
 const EVENT_HEADER = 64;
 const NAMESPACES = [
   'http://www.w3.org/1999/xhtml',
@@ -258,6 +258,10 @@ export async function run(source, { root = null, onMismatch, entry, arg }) {
         case 21: // OPAQUE
           nodes[w[i + 1]].$wwOpaque = true;
           i += 2;
+          break;
+        case 22: // ONLY_CLASS
+          nodes[w[i + 1]].setAttribute('class', w[i + 3] !== 0 ? names[w[i + 2]] : '');
+          i += 4;
           break;
         default:
           throw new Error(`wasm-web: unknown op ${w[i]}`);

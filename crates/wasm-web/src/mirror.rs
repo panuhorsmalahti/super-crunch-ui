@@ -430,6 +430,11 @@ impl Mirror {
                     }
                 }
                 op::RELEASE => r.at += 2,
+                op::ONLY_CLASS => {
+                    let (id, name, on) = (r.word(), r.word() as usize, r.word() != 0);
+                    let value = if on { self.names[name].to_string() } else { String::new() };
+                    self.attrs(id).insert("class".into(), value);
+                }
                 op::OPAQUE => {
                     let id = r.word();
                     self.node(id).opaque = true;

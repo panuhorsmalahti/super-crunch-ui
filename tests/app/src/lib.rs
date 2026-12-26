@@ -133,6 +133,8 @@ fn styles() -> View {
     view! {
         <section>
             <button id="style" on:click={move |_| n.update(|n| *n += 1)}>"style"</button>
+            <p id="one-class" class:odd={move || n.get() % 2 == 1}>"one class"</p>
+            <svg><g id="one-class-svg" class:odd={move || n.get() % 2 == 1}/></svg>
             <p id="styled" class="  one two  one " style="color:red;margin:1px 2px" class:odd={move || n.get() % 2 == 1}
                 style:width={move || format!("{}PX", n.get())} style:--gap={move || format!("{}px", n.get())}
                 style:background-color={move || (n.get() % 2 == 0).then_some("#FF0000")}>"styled"</p>

@@ -1,6 +1,6 @@
 # Protocol
 
-The interface between a wasm module and `js/index.js`, version 1. Any language can
+The interface between a wasm module and `js/index.js`, version 2. Any language can
 implement it. The constants are in `crates/wasm-web/src/proto.rs`. All numbers are
 little-endian, and all words are `u32` at aligned addresses.
 
@@ -73,6 +73,7 @@ to be defined before use.
 | 19 | op, target, name address, name bytes, arg words, ... | a queued call |
 | 20 | 0 object or 1 callback, id | release a handle |
 | 21 | node | contents belong to other code |
+| 22 | node, name, 0 or 1 | the same as 9, if the element never has another class |
 
 ### Templates
 

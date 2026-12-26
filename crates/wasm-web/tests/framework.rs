@@ -188,7 +188,7 @@ fn selector_touches_two_rows() {
     });
     assert!(html().contains(r#"<li class="on">3</li>"#));
     act(|| selected.set(Some(400)));
-    assert_eq!(last_ops().len(), 8, "two TOGGLE_CLASS ops");
+    assert_eq!(last_ops().len(), 8, "two ONLY_CLASS ops");
     assert!(html().contains(r#"<li class="on">400</li>"#));
     assert_eq!(html().matches("on").count(), 1);
     // Entries for rows that are gone get swept, and selection still works.

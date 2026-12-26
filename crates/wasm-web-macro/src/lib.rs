@@ -310,6 +310,8 @@ impl Gen {
             })
         };
         let static_class = static_value("class").unwrap_or_default();
+        let class_bindings = attrs.iter().filter(|a| a.prefix.as_deref() == Some("class")).count();
+        let only_class = class_bindings == 1 && !has(None, "class") && !has(Some("prop"), "className");
         let has_static_style = static_value("style").is_some();
 
         let mut statics = Vec::new();
@@ -352,7 +354,7 @@ impl Gen {
                 None if name.starts_with("aria-") => early.push(target("Aria")),
                 None => early.push(target("Attr")),
                 Some("prop") => late.push(target("Prop")),
-                Some("class") => early.push(target("Class")),
+                Some("class") => early.push(target(if only_class { "OnlyClass" } else { "Class" })),
                 Some("style") => early.push(target("Style")),
                 Some("on") if is_control && name == edit_event => edit_handler = Some((key, expr)),
                 Some("on") => early.push(quote_spanned!(span=> ::wasm_web::__private::listen(__id, #key, #expr);)),

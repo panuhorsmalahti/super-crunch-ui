@@ -130,6 +130,8 @@ test('timers stop with their component', async () => {
 test('classes and styles', async () => {
   for (let i = 0; i < 4; i++) {
     await page.click('#style');
+    const odd = (await page.getAttribute('#styled', 'class')).includes('odd') ? 'odd' : '';
+    for (const id of ['one-class', 'one-class-svg']) assert.equal((await page.getAttribute(`#${id}`, 'class')) ?? '', odd);
     await clean();
   }
   assert.equal(await page.getAttribute('#styled', 'class'), 'one two odd');

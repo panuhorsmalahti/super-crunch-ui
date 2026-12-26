@@ -17,6 +17,9 @@ pub enum Target {
     Aria,
     Prop,
     Class,
+    /// The element has no other classes, so the attribute can simply be written.
+    /// Browsers are much slower at changing a list of classes.
+    OnlyClass,
     Style,
 }
 
@@ -105,6 +108,9 @@ fn write(node: u32, name: u32, target: Target, value: &impl Value) {
             (Target::Class, value) => {
                 r.emit([op::TOGGLE_CLASS, node, name, matches!(value, Val::Bool(true)) as u32])
             }
+            (Target::OnlyClass, value) => {
+                r.emit([op::ONLY_CLASS, node, name, matches!(value, Val::Bool(true)) as u32])
+            }
             (Target::Style, value) => {
                 r.emit([op::SET_STYLE, node, name]);
                 r.emit_str(if let Val::Str(s) = value { s } else { "" });
@@ -136,7 +142,7 @@ impl Binding {
         if !self.preset {
             value.with_val(|v| {
                 absent = match self.target {
-                    Target::Attr | Target::Class => matches!(v, Val::None | Val::Bool(false)),
+                    Target::Attr | Target::Class | Target::OnlyClass => matches!(v, Val::None | Val::Bool(false)),
                     Target::Aria | Target::Style => matches!(v, Val::None),
                     Target::Prop => false,
                 }

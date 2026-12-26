@@ -6,7 +6,7 @@
 import { writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { buildAll } from '../bench/build.mjs';
-import { format, tables } from '../bench/report.mjs';
+import { cells, tables } from '../bench/report.mjs';
 import { build } from '../bin/build.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
@@ -42,11 +42,9 @@ ${body}
 
 const { environment, tables: results } = await tables();
 const table = (t) => {
-  const pick = t.best === 'high' ? Math.max : Math.min;
   const rows = t.rows.map(([label, ...values]) => {
-    const best = format(pick(...values.filter((v) => v !== null)), t.digits);
-    const cells = values.map((v) => `<td${format(v, t.digits) === best ? ' class="best"' : ''}>${format(v, t.digits)}</td>`);
-    return `<tr><th scope="row">${escape(label)}</th>${cells.join('')}</tr>`;
+    const tds = cells(t, values).map(([v, best]) => `<td${best ? ' class="best"' : ''}>${v}</td>`);
+    return `<tr><th scope="row">${escape(label)}</th>${tds.join('')}</tr>`;
   });
   return `<h3>${escape(t.title)}</h3><p class="note">${escape(t.note)}</p>
 <div class="scroll"><table><thead><tr><td></td>${t.columns.map((c) => `<th scope="col">${escape(c)}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table></div>`;

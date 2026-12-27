@@ -46,7 +46,8 @@ test('starting the app changes nothing on screen', async () => {
 });
 
 test('form controls show their state before the app starts', async () => {
-  const grid = await host('examples/grid', { dev: false });
+  // The grid turns prerendering off, as its first screen is huge.
+  const grid = await host('examples/grid', { dev: false, prerender: true });
   const context = await browser.newContext({ javaScriptEnabled: false });
   const page = await context.newPage();
   await page.goto(grid.url);
@@ -55,5 +56,19 @@ test('form controls show their state before the app starts', async () => {
   // One round trip is enough to paint.
   assert.equal(await page.locator('link[rel=stylesheet]').count(), 0);
   await context.close();
+  grid.close();
+});
+
+test('an app can turn prerendering off', async () => {
+  const grid = await host('examples/grid', { dev: false });
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  const still = await context.newPage();
+  await still.goto(grid.url);
+  assert.equal(await still.locator('#main').innerHTML(), '');
+  await context.close();
+  const page = await browser.newPage();
+  await page.goto(grid.url);
+  await page.waitForFunction(() => document.querySelectorAll('#grid i').length === 90000);
+  await page.close();
   grid.close();
 });

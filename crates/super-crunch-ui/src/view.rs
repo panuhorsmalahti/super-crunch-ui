@@ -68,11 +68,102 @@ pub struct Slot {
 /// options, lists, signals, and closures returning any of those.
 pub trait Child: 'static {
     type State: 'static;
+    /// What a view keeps of this child to evaluate it again: see [`Part`].
+    type Part: Part;
+    /// Text and the like: an update compares with the previous value and at
+    /// most writes one string. A closure returning such a value is evaluated in
+    /// its view's effect; one returning anything else gets an effect of its own.
+    const INLINE: bool = false;
     fn mount(self, slot: Slot) -> Self::State;
     /// Replace what an earlier value of the same type put in this slot.
     fn update(self, slot: Slot, state: &mut Self::State);
     fn unmount(state: Self::State, slot: Slot);
+    /// Mount as a direct child of a view.
+    fn part(self, slot: Slot) -> Self::Part;
 }
+
+/// A binding of a view that depends on signals: `{move || ..}` between tags or
+/// as an attribute. A view evaluates all of its parts in one effect, so
+/// creating it takes one reactive node, not one per binding. Each part writes
+/// to the DOM only if its own value changed.
+///
+/// The price is that all of them are evaluated when any of their signals
+/// changes. For an expensive one, use a [`memo`].
+pub trait Part: 'static {
+    /// False if there is nothing to evaluate again.
+    const DYNAMIC: bool;
+    fn run(&mut self);
+}
+
+impl Part for () {
+    const DYNAMIC: bool = false;
+    #[inline]
+    fn run(&mut self) {}
+}
+
+/// The parts of a view form a tree of pairs: `((first, second), (third, fourth))`.
+impl<A: Part, B: Part> Part for (A, B) {
+    const DYNAMIC: bool = A::DYNAMIC || B::DYNAMIC;
+    #[inline]
+    fn run(&mut self) {
+        self.0.run();
+        self.1.run();
+    }
+}
+
+/// Start the effect that evaluates the parts of a view.
+pub(crate) fn group<P: Part>(mut parts: P) {
+    if P::DYNAMIC {
+        effect(move || parts.run());
+    }
+}
+
+/// Where a part gets its value: a closure, or a signal.
+pub trait Read<T>: 'static {
+    fn read(&self) -> T;
+}
+
+impl<T, F: Fn() -> T + 'static> Read<T> for F {
+    #[inline]
+    fn read(&self) -> T {
+        self()
+    }
+}
+
+/// A `{closure}` or `{signal}` between tags, as a part of its view.
+pub enum Computed<R, C: Child> {
+    /// Evaluated in the view's effect.
+    Inline { read: R, slot: Slot, state: Option<C::State> },
+    /// Whatever builds nodes has an effect of its own, and is not rebuilt
+    /// because something else in the view changed.
+    Mounted,
+}
+
+impl<R: Read<C>, C: Child> Part for Computed<R, C> {
+    const DYNAMIC: bool = C::INLINE;
+    #[inline]
+    fn run(&mut self) {
+        if let Computed::Inline { read, slot, state } = self {
+            let child = read.read();
+            match state {
+                Some(state) => child.update(*slot, state),
+                None => *state = Some(child.mount(*slot)),
+            }
+        }
+    }
+}
+
+/// `part` for everything that is mounted once and does not change by itself.
+macro_rules! mounted_once {
+    () => {
+        type Part = ();
+        fn part(self, slot: Slot) {
+            // The state only matters to an owner that updates the child later.
+            let _state = self.mount(slot);
+        }
+    };
+}
+pub(crate) use mounted_once;
 
 fn set_text(slot: Slot, write: impl FnOnce(&mut Vec<u8>)) {
     rt(|r| {
@@ -81,14 +172,25 @@ fn set_text(slot: Slot, write: impl FnOnce(&mut Vec<u8>)) {
     });
 }
 
+/// Out of line: this is behind every piece of text in every view.
+#[inline(never)]
+fn set_text_to(slot: Slot, text: &str) {
+    rt(|r| {
+        r.emit([op::SET_TEXT, slot.anchor]);
+        r.emit_str(text);
+    });
+}
+
 /// Text is written into the anchor itself, so it needs no node of its own.
 macro_rules! text_child {
-    ($($ty:ty: $value:ident, $out:ident => $write:expr;)*) => {$(
+    ($($ty:ty: $value:ident, $slot:ident => $write:expr;)*) => {$(
         impl Child for $ty {
             type State = Self;
-            fn mount(self, slot: Slot) -> Self {
+            const INLINE: bool = true;
+            mounted_once!();
+            fn mount(self, $slot: Slot) -> Self {
                 let $value = &self;
-                set_text(slot, |$out| $write);
+                $write;
                 self
             }
             fn update(self, slot: Slot, state: &mut Self) {
@@ -97,27 +199,29 @@ macro_rules! text_child {
                 }
             }
             fn unmount(_: Self, slot: Slot) {
-                set_text(slot, |_| ());
+                set_text_to(slot, "");
             }
         }
     )*};
 }
 
-pub(crate) fn write_int(out: &mut Vec<u8>, negative: bool, mut n: u64) {
-    let mut digits = [0u8; 20];
-    let mut at = digits.len();
+/// A number in decimal, written into `buffer`: 20 bytes hold any `u64`, and
+/// any `i64` with its sign.
+pub(crate) fn digits(buffer: &mut [u8; 20], negative: bool, mut n: u64) -> &str {
+    let mut at = buffer.len();
     loop {
         at -= 1;
-        digits[at] = b'0' + (n % 10) as u8;
+        buffer[at] = b'0' + (n % 10) as u8;
         n /= 10;
         if n == 0 {
             break;
         }
     }
     if negative {
-        out.push(b'-');
+        at -= 1;
+        buffer[at] = b'-';
     }
-    out.extend_from_slice(&digits[at..]);
+    std::str::from_utf8(&buffer[at..]).unwrap_or_default()
 }
 
 pub(crate) fn write_display(out: &mut Vec<u8>, value: impl std::fmt::Display) {
@@ -132,26 +236,27 @@ pub(crate) fn write_display(out: &mut Vec<u8>, value: impl std::fmt::Display) {
 }
 
 text_child! {
-    &'static str: v, out => out.extend_from_slice(v.as_bytes());
-    String: v, out => out.extend_from_slice(v.as_bytes());
-    Rc<str>: v, out => out.extend_from_slice(v.as_bytes());
-    char: v, out => out.extend_from_slice(v.encode_utf8(&mut [0; 4]).as_bytes());
-    u8: v, out => write_int(out, false, *v as u64);
-    u16: v, out => write_int(out, false, *v as u64);
-    u32: v, out => write_int(out, false, *v as u64);
-    u64: v, out => write_int(out, false, *v);
-    usize: v, out => write_int(out, false, *v as u64);
-    i8: v, out => write_int(out, *v < 0, v.unsigned_abs() as u64);
-    i16: v, out => write_int(out, *v < 0, v.unsigned_abs() as u64);
-    i32: v, out => write_int(out, *v < 0, v.unsigned_abs() as u64);
-    i64: v, out => write_int(out, *v < 0, v.unsigned_abs());
-    isize: v, out => write_int(out, *v < 0, v.unsigned_abs() as u64);
-    f32: v, out => write_display(out, v);
-    f64: v, out => write_display(out, v);
+    &'static str: v, slot => set_text_to(slot, v);
+    String: v, slot => set_text_to(slot, v);
+    Rc<str>: v, slot => set_text_to(slot, v);
+    char: v, slot => set_text_to(slot, v.encode_utf8(&mut [0; 4]));
+    u8: v, slot => set_text_to(slot, digits(&mut [0; 20], false, *v as u64));
+    u16: v, slot => set_text_to(slot, digits(&mut [0; 20], false, *v as u64));
+    u32: v, slot => set_text_to(slot, digits(&mut [0; 20], false, *v as u64));
+    u64: v, slot => set_text_to(slot, digits(&mut [0; 20], false, *v));
+    usize: v, slot => set_text_to(slot, digits(&mut [0; 20], false, *v as u64));
+    i8: v, slot => set_text_to(slot, digits(&mut [0; 20], *v < 0, v.unsigned_abs() as u64));
+    i16: v, slot => set_text_to(slot, digits(&mut [0; 20], *v < 0, v.unsigned_abs() as u64));
+    i32: v, slot => set_text_to(slot, digits(&mut [0; 20], *v < 0, v.unsigned_abs() as u64));
+    i64: v, slot => set_text_to(slot, digits(&mut [0; 20], *v < 0, v.unsigned_abs()));
+    isize: v, slot => set_text_to(slot, digits(&mut [0; 20], *v < 0, v.unsigned_abs() as u64));
+    f32: v, slot => set_text(slot, |out| write_display(out, v));
+    f64: v, slot => set_text(slot, |out| write_display(out, v));
 }
 
 impl Child for View {
     type State = View;
+    mounted_once!();
     fn mount(self, slot: Slot) -> View {
         self.insert(slot.anchor);
         self
@@ -167,6 +272,7 @@ impl Child for View {
 
 impl Child for () {
     type State = ();
+    mounted_once!();
     fn mount(self, _: Slot) {}
     fn update(self, _: Slot, _: &mut ()) {}
     fn unmount(_: (), _: Slot) {}
@@ -174,6 +280,8 @@ impl Child for () {
 
 impl<C: Child> Child for Option<C> {
     type State = Option<C::State>;
+    const INLINE: bool = C::INLINE;
+    mounted_once!();
     fn mount(self, slot: Slot) -> Self::State {
         self.map(|c| c.mount(slot))
     }
@@ -198,6 +306,7 @@ impl<C: Child> Child for Option<C> {
 /// A fixed list of views. For lists that change, use [`crate::each`].
 impl Child for Vec<View> {
     type State = Vec<View>;
+    mounted_once!();
     fn mount(self, slot: Slot) -> Vec<View> {
         for view in &self {
             view.insert(slot.anchor);
@@ -223,6 +332,15 @@ where
     C: Child,
 {
     type State = Rc<RefCell<Option<C::State>>>;
+    type Part = Computed<F, C>;
+    fn part(self, slot: Slot) -> Self::Part {
+        if C::INLINE {
+            Computed::Inline { read: self, slot, state: None }
+        } else {
+            let _state = self.mount(slot);
+            Computed::Mounted
+        }
+    }
     fn mount(self, slot: Slot) -> Self::State {
         let state: Self::State = Rc::default();
         let shared = state.clone();
@@ -261,8 +379,24 @@ where
 
 macro_rules! signal_child {
     ($($name:ident)*) => {$(
+        impl<T: Clone + 'static> Read<T> for $name<T> {
+            #[inline]
+            fn read(&self) -> T {
+                self.get()
+            }
+        }
+
         impl<T: Child + Clone> Child for $name<T> {
             type State = Rc<RefCell<Option<T::State>>>;
+            type Part = Computed<Self, T>;
+            fn part(self, slot: Slot) -> Self::Part {
+                if T::INLINE {
+                    Computed::Inline { read: self, slot, state: None }
+                } else {
+                    let _state = self.mount(slot);
+                    Computed::Mounted
+                }
+            }
             fn mount(self, slot: Slot) -> Self::State {
                 (move || self.get()).mount(slot)
             }
@@ -310,6 +444,8 @@ pub enum Either<A, B> {
 impl<A: Child, B: Child> Child for Either<A, B> {
     /// Always `Some`, except while switching sides.
     type State = Option<Either<A::State, B::State>>;
+    const INLINE: bool = A::INLINE && B::INLINE;
+    mounted_once!();
     fn mount(self, slot: Slot) -> Self::State {
         Some(match self {
             Either::A(a) => Either::A(a.mount(slot)),

@@ -42,6 +42,19 @@ for (const framework of ['super-crunch-ui', 'react', 'solid', 'vanilla']) {
   });
 }
 
+for (const framework of ['super-crunch-ui', 'react', 'solid']) {
+  test(`${framework}: the tracker works from disk`, async () => {
+    const { page, finish } = await open(`tracker/${framework}/index.html`);
+    if (framework === 'super-crunch-ui') await page.waitForFunction(() => window.app);
+    await page.locator('#issues tbody tr').first().waitFor();
+    await page.click('#next');
+    assert.equal(await page.textContent('#page'), 'Page 2 of 200');
+    await page.fill('#search', 'login mobile');
+    assert.match(await page.textContent('#count'), /^77 of 20,000 issues/);
+    await finish();
+  });
+}
+
 test('the examples work from disk', async () => {
   const board = await open('board/index.html');
   await board.page.waitForFunction(() => window.app);
@@ -55,6 +68,9 @@ test('the examples work from disk', async () => {
 test('the comparison page switches versions', async () => {
   const { page, finish } = await open('compare.html');
   const inner = page.frameLocator('#frame');
+  await inner.locator('#search').waitFor();
+  assert.equal(await page.getByText('Plain JavaScript').isVisible(), false);
+  await page.getByText('Grid').click();
   await inner.locator('#fps').waitFor();
   await page.getByText('React, tuned').click();
   await inner.locator('h1', { hasText: 'React (tuned)' }).waitFor();
@@ -63,6 +79,11 @@ test('the comparison page switches versions', async () => {
   await page.getByText('Table').click();
   await inner.locator('#run').waitFor();
   assert.match(page.url(), /#rows\/react$/);
+  await page.getByText('Plain JavaScript').click();
+  await inner.locator('#run').waitFor();
+  await page.getByText('Tracker').click();
+  await inner.locator('#search').waitFor();
+  assert.match(page.url(), /#tracker\/super-crunch-ui$/);
   await finish();
 });
 

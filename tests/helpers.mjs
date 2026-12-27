@@ -7,9 +7,9 @@ import { serve } from '../bin/serve.mjs';
 const ROOT = resolve(import.meta.dirname, '..');
 
 /** Build an app with verification on, or as for production, and serve it. */
-export async function host(app, { dev = true, offline = false, singleFile = false } = {}) {
+export async function host(app, { dev = true, offline = false, singleFile = false, prerender } = {}) {
   const out = join(ROOT, 'target', 'browser-tests', `${app.replaceAll('/', '-')}-${dev ? 'dev' : 'release'}${offline ? '-offline' : ''}${singleFile ? '-single' : ''}`);
-  await build(join(ROOT, app), { dev, offline, singleFile, out });
+  await build(join(ROOT, app), { dev, offline, singleFile, prerender, out });
   const server = await serve(out, { handle });
   server.directory = out;
   new WebSocketServer({ server: server.server, path: '/socket' }).on('connection', (socket) => {

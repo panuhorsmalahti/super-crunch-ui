@@ -42,6 +42,7 @@ pub(crate) type Handler = Box<dyn FnMut(&Event)>;
 pub(crate) enum Kind {
     Free,
     Scope,
+    Flag(bool),
     Signal(Rc<dyn Any>),
     /// The closure recomputes the value and reports whether it changed.
     Memo(Rc<dyn Any>, Option<Box<dyn FnMut() -> bool>>),
@@ -238,10 +239,6 @@ impl Runtime {
         if slot == NIL { NOBODY } else { (slot, self.slots[slot as usize].version) }
     }
 
-    pub(crate) fn has_subs(&self, id: u32) -> bool {
-        self.slots[id as usize].first_sub != NIL
-    }
-
     fn detach(&mut self, id: u32) {
         let (owner, prev, next) = {
             let s = &self.slots[id as usize];
@@ -277,7 +274,7 @@ impl Runtime {
         slot.state = State::Clean;
         match std::mem::replace(&mut slot.kind, Kind::Free) {
             Kind::Block { template, base } => self.pending_free.push((template, base)),
-            Kind::Scope | Kind::Free => {}
+            Kind::Scope | Kind::Free | Kind::Flag(_) => {}
             kind => {
                 #[cfg(target_arch = "wasm32")]
                 if matches!(kind, Kind::Timer(..)) {
@@ -436,7 +433,7 @@ impl Runtime {
     }
 
     /// Append a string operand.
-    #[inline]
+    #[inline(never)]
     pub(crate) fn emit_str(&mut self, s: &str) {
         self.emit_str_with(|out| out.extend_from_slice(s.as_bytes()));
     }
@@ -593,6 +590,12 @@ pub fn untrack<R>(f: impl FnOnce() -> R) -> R {
     with_context(current_owner(), NIL, f)
 }
 
+/// Run `f` so that what it creates belongs to this slot, and reads subscribe
+/// nothing.
+pub(crate) fn with_owner<R>(id: u32, version: u32, f: impl FnOnce() -> R) -> R {
+    with_context((id, version), NIL, f)
+}
+
 /// An owner that is disposed by hand rather than by an effect re-running.
 #[derive(Clone, Copy)]
 pub(crate) struct Scope {
@@ -606,16 +609,51 @@ impl Scope {
         Scope { id, version }
     }
 
-    pub(crate) fn child(self) -> Self {
-        let (id, version) = rt(|r| {
-            let owner = if r.alive(self.id, self.version) { self.id } else { NIL };
-            r.create_in(owner, Kind::Scope, State::Clean)
-        });
-        Scope { id, version }
-    }
-
     pub(crate) fn run<R>(self, f: impl FnOnce() -> R) -> R {
         with_context((self.id, self.version), NIL, f)
+    }
+
+    /// A signal that holds a `bool`, without the allocation of a general one.
+    pub(crate) fn flag(self, value: bool) -> Flag {
+        let (id, version) = rt(|r| {
+            let owner = if r.alive(self.id, self.version) { self.id } else { NIL };
+            r.create_in(owner, Kind::Flag(value), State::Clean)
+        });
+        Flag { id, version }
+    }
+}
+
+/// See [`Scope::flag`].
+#[derive(Clone, Copy)]
+pub(crate) struct Flag {
+    id: u32,
+    version: u32,
+}
+
+impl Flag {
+    /// Read, and subscribe.
+    pub(crate) fn get(self) -> bool {
+        rt(|r| match r.slots.get(self.id as usize) {
+            Some(&Slot { kind: Kind::Flag(value), version, .. }) if version == self.version => {
+                r.track(self.id);
+                value
+            }
+            _ => false,
+        })
+    }
+
+    pub(crate) fn set(self, value: bool) {
+        rt(|r| match r.slots.get_mut(self.id as usize) {
+            Some(Slot { kind: Kind::Flag(current), version, .. }) if *version == self.version && *current != value => {
+                *current = value;
+                r.notify(self.id);
+            }
+            _ => {}
+        });
+    }
+
+    pub(crate) fn has_subs(self) -> bool {
+        rt(|r| r.alive(self.id, self.version) && r.slots[self.id as usize].first_sub != NIL)
     }
 
     pub(crate) fn dispose(self) {

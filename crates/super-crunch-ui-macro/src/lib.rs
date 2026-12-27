@@ -191,6 +191,8 @@ struct Gen {
     parts: Vec<TokenStream>,
     bound: u32,
     code: Vec<TokenStream>,
+    /// Variables holding the bindings that the view's effect evaluates.
+    dynamic: Vec<Ident>,
 }
 
 fn generate(mut nodes: Vec<Node>) -> syn::Result<TokenStream> {
@@ -215,7 +217,25 @@ fn generate(mut nodes: Vec<Node>) -> syn::Result<TokenStream> {
         g.bound += 1;
         quote!(::super_crunch_ui::View::range(__base, __base + 1, __base + #last))
     };
-    let Gen { parts, bound, code } = g;
+    let Gen { parts, bound, code, dynamic } = g;
+    // One effect for all of them. As a tree of pairs, so that the types of a
+    // view with hundreds of bindings do not nest hundreds deep.
+    fn pairs(parts: &[Ident]) -> TokenStream {
+        match parts {
+            [part] => quote!(#part),
+            _ => {
+                let (left, right) = parts.split_at(parts.len() / 2);
+                let (left, right) = (pairs(left), pairs(right));
+                quote!((#left, #right))
+            }
+        }
+    }
+    let group = if dynamic.is_empty() {
+        quote!()
+    } else {
+        let tree = pairs(&dynamic);
+        quote!(::super_crunch_ui::__private::group(#tree);)
+    };
     Ok(quote! {{
         static __TEMPLATE: ::super_crunch_ui::__private::Template = {
             use ::super_crunch_ui::__private::Part::*;
@@ -223,6 +243,7 @@ fn generate(mut nodes: Vec<Node>) -> syn::Result<TokenStream> {
         };
         let __base: u32 = __TEMPLATE.instantiate();
         #(#code)*
+        #group
         #result
     }})
 }
@@ -241,6 +262,13 @@ impl Gen {
         quote!(__base + #i)
     }
 
+    /// A variable for a binding that may depend on signals.
+    fn part(&mut self) -> Ident {
+        let part = Ident::new(&format!("__part{}", self.dynamic.len()), Span::call_site());
+        self.dynamic.push(part.clone());
+        part
+    }
+
     fn node(&mut self, node: Node, ns: u32, only_child: bool) -> syn::Result<()> {
         match node {
             Node::Text(text) => {
@@ -249,7 +277,8 @@ impl Gen {
             Node::Hole(expr, span) => {
                 self.parts.push(quote!(Hole));
                 let id = self.bind();
-                self.code.push(quote_spanned!(span=> ::super_crunch_ui::__private::child(#id, #only_child, #expr);));
+                let part = self.part();
+                self.code.push(quote_spanned!(span=> let #part = ::super_crunch_ui::__private::child(#id, #only_child, #expr);));
             }
             Node::Element(element) => self.element(element, ns, false)?,
         }
@@ -342,20 +371,20 @@ impl Gen {
                 Some("style") => has_static_style,
                 _ => false,
             };
-            let target = |target: &str| {
+            let target = |target: &str, part: Ident| {
                 let target = Ident::new(target, Span::call_site());
-                quote_spanned!(span=> ::super_crunch_ui::__private::bind(__id, #key, ::super_crunch_ui::__private::Target::#target, #preset, #expr);)
+                quote_spanned!(span=> let #part = ::super_crunch_ui::__private::bind(__id, #key, ::super_crunch_ui::__private::Target::#target, #preset, #expr);)
             };
             match prefix.as_deref() {
                 None if name == "ref" => early.push(quote_spanned!(span=> ::super_crunch_ui::NodeRef::attach(#expr, __id);)),
                 None if is_control && (name == "value" || name == "checked") => {
                     controls.push((name, expr, quote!(|_: &::super_crunch_ui::Event| {})));
                 }
-                None if name.starts_with("aria-") => early.push(target("Aria")),
-                None => early.push(target("Attr")),
-                Some("prop") => late.push(target("Prop")),
-                Some("class") => early.push(target(if only_class { "OnlyClass" } else { "Class" })),
-                Some("style") => early.push(target("Style")),
+                None if name.starts_with("aria-") => early.push(target("Aria", self.part())),
+                None => early.push(target("Attr", self.part())),
+                Some("prop") => late.push(target("Prop", self.part())),
+                Some("class") => early.push(target(if only_class { "OnlyClass" } else { "Class" }, self.part())),
+                Some("style") => early.push(target("Style", self.part())),
                 Some("on") if is_control && name == edit_event => edit_handler = Some((key, expr)),
                 Some("on") => early.push(quote_spanned!(span=> ::super_crunch_ui::__private::listen(__id, #key, #expr);)),
                 Some("bind") => {
@@ -407,8 +436,9 @@ impl Gen {
         } else {
             None
         };
+        // Not in a block of their own: the parts are used at the end.
         if !early.is_empty() {
-            self.code.push(quote!({ let __id = #id; #(#early)* }));
+            self.code.push(quote!(let __id: u32 = #id; #(#early)*));
         }
         let child_ns = if tag == "foreignObject" { 0 } else { ns };
         let only_child = children.len() == 1;
@@ -417,7 +447,7 @@ impl Gen {
         }
         // After the children: a `<select>` needs its options first.
         if !late.is_empty() {
-            self.code.push(quote!({ let __id = #id; #(#late)* }));
+            self.code.push(quote!(let __id: u32 = #id; #(#late)*));
         }
         self.parts.push(quote!(Close));
         Ok(())

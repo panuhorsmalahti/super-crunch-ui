@@ -5,7 +5,7 @@ use crate::proto::op;
 use crate::runtime::{self, rt};
 use crate::signal::{Memo, ReadSignal, Signal, effect};
 use crate::template::Name;
-use crate::view::{write_display, write_int};
+use crate::view::{Part, Read, digits, group, write_display};
 use std::rc::Rc;
 
 /// Which part of an element a `name={value}` in a view refers to.
@@ -44,30 +44,39 @@ macro_rules! str_value {
 }
 str_value!(&'static str String Rc<str>);
 
-macro_rules! number_value {
-    ($($ty:ty: $value:ident, $out:ident => $write:expr;)*) => {$(
+macro_rules! integer_value {
+    ($($ty:ty: $value:ident => $negative:expr, $magnitude:expr;)*) => {$(
         impl Value for $ty {
             fn with_val(&self, f: impl FnOnce(Val)) {
                 let $value = *self;
-                let mut $out = Vec::with_capacity(20);
-                $write;
-                f(Val::Str(std::str::from_utf8(&$out).unwrap_or_default()))
+                f(Val::Str(digits(&mut [0; 20], $negative, $magnitude)))
             }
         }
     )*};
 }
-number_value! {
-    u8: v, out => write_int(&mut out, false, v as u64);
-    u16: v, out => write_int(&mut out, false, v as u64);
-    u32: v, out => write_int(&mut out, false, v as u64);
-    u64: v, out => write_int(&mut out, false, v);
-    usize: v, out => write_int(&mut out, false, v as u64);
-    i32: v, out => write_int(&mut out, v < 0, v.unsigned_abs() as u64);
-    i64: v, out => write_int(&mut out, v < 0, v.unsigned_abs());
-    isize: v, out => write_int(&mut out, v < 0, v.unsigned_abs() as u64);
-    f32: v, out => write_display(&mut out, v);
-    f64: v, out => write_display(&mut out, v);
+integer_value! {
+    u8: v => false, v as u64;
+    u16: v => false, v as u64;
+    u32: v => false, v as u64;
+    u64: v => false, v;
+    usize: v => false, v as u64;
+    i32: v => v < 0, v.unsigned_abs() as u64;
+    i64: v => v < 0, v.unsigned_abs();
+    isize: v => v < 0, v.unsigned_abs() as u64;
 }
+
+macro_rules! float_value {
+    ($($ty:ty)*) => {$(
+        impl Value for $ty {
+            fn with_val(&self, f: impl FnOnce(Val)) {
+                let mut out = Vec::with_capacity(24);
+                write_display(&mut out, *self);
+                f(Val::Str(std::str::from_utf8(&out).unwrap_or_default()))
+            }
+        }
+    )*};
+}
+float_value!(f32 f64);
 
 impl Value for bool {
     fn with_val(&self, f: impl FnOnce(Val)) {
@@ -85,37 +94,41 @@ impl<V: Value> Value for Option<V> {
 }
 
 fn write(node: u32, name: u32, target: Target, value: &impl Value) {
-    value.with_val(|value| {
-        rt(|r| match (target, value) {
-            (Target::Attr | Target::Aria, Val::Str(s)) => {
-                r.emit([op::SET_ATTR, node, name]);
-                r.emit_str(s);
-            }
-            (Target::Attr, Val::Bool(true)) => {
-                r.emit([op::SET_ATTR, node, name]);
-                r.emit_str("");
-            }
-            (Target::Aria, Val::Bool(b)) => {
-                r.emit([op::SET_ATTR, node, name]);
-                r.emit_str(if b { "true" } else { "false" });
-            }
-            (Target::Attr | Target::Aria, _) => r.emit([op::DEL_ATTR, node, name]),
-            (Target::Prop, Val::Bool(b)) => r.emit([op::SET_PROP_BOOL, node, name, b as u32]),
-            (Target::Prop, value) => {
-                r.emit([op::SET_PROP_STR, node, name]);
-                r.emit_str(if let Val::Str(s) = value { s } else { "" });
-            }
-            (Target::Class, value) => {
-                r.emit([op::TOGGLE_CLASS, node, name, matches!(value, Val::Bool(true)) as u32])
-            }
-            (Target::OnlyClass, value) => {
-                r.emit([op::ONLY_CLASS, node, name, matches!(value, Val::Bool(true)) as u32])
-            }
-            (Target::Style, value) => {
-                r.emit([op::SET_STYLE, node, name]);
-                r.emit_str(if let Val::Str(s) = value { s } else { "" });
-            }
-        })
+    value.with_val(|value| write_val(node, name, target, value));
+}
+
+/// Not generic, so that there is one copy of this, not one per type of value.
+#[inline(never)]
+fn write_val(node: u32, name: u32, target: Target, value: Val) {
+    rt(|r| match (target, value) {
+        (Target::Attr | Target::Aria, Val::Str(s)) => {
+            r.emit([op::SET_ATTR, node, name]);
+            r.emit_str(s);
+        }
+        (Target::Attr, Val::Bool(true)) => {
+            r.emit([op::SET_ATTR, node, name]);
+            r.emit_str("");
+        }
+        (Target::Aria, Val::Bool(b)) => {
+            r.emit([op::SET_ATTR, node, name]);
+            r.emit_str(if b { "true" } else { "false" });
+        }
+        (Target::Attr | Target::Aria, _) => r.emit([op::DEL_ATTR, node, name]),
+        (Target::Prop, Val::Bool(b)) => r.emit([op::SET_PROP_BOOL, node, name, b as u32]),
+        (Target::Prop, value) => {
+            r.emit([op::SET_PROP_STR, node, name]);
+            r.emit_str(if let Val::Str(s) = value { s } else { "" });
+        }
+        (Target::Class, value) => {
+            r.emit([op::TOGGLE_CLASS, node, name, matches!(value, Val::Bool(true)) as u32])
+        }
+        (Target::OnlyClass, value) => {
+            r.emit([op::ONLY_CLASS, node, name, matches!(value, Val::Bool(true)) as u32])
+        }
+        (Target::Style, value) => {
+            r.emit([op::SET_STYLE, node, name]);
+            r.emit_str(if let Val::Str(s) = value { s } else { "" });
+        }
     });
 }
 
@@ -157,7 +170,9 @@ impl Binding {
 /// Anything that can be written as `name={expr}`: a [`Value`], or a signal or
 /// closure that produces one.
 pub trait Attribute {
-    fn bind(self, to: Binding);
+    /// What the view evaluates again when signals change; `()` for a plain value.
+    type Part: Part;
+    fn bind(self, to: Binding) -> Self::Part;
 }
 
 fn bind_static(value: impl Value, to: Binding) {
@@ -173,6 +188,7 @@ fn bind_static(value: impl Value, to: Binding) {
 macro_rules! static_attribute {
     ($($ty:ty)*) => {$(
         impl Attribute for $ty {
+            type Part = ();
             fn bind(self, to: Binding) {
                 bind_static(self, to);
             }
@@ -182,8 +198,35 @@ macro_rules! static_attribute {
 static_attribute!(&'static str String Rc<str> bool u8 u16 u32 u64 usize i32 i64 isize f32 f64);
 
 impl<V: Value> Attribute for Option<V> {
+    type Part = ();
     fn bind(self, to: Binding) {
         bind_static(self, to);
+    }
+}
+
+/// A `name={closure}` or `name={signal}`, as a part of its view.
+pub struct Bound<R, V> {
+    read: R,
+    to: Binding,
+    last: Option<V>,
+}
+
+impl<R: Read<V>, V: Value> Part for Bound<R, V> {
+    const DYNAMIC: bool = true;
+    #[inline]
+    fn run(&mut self) {
+        let value = self.read.read();
+        if let Some(edited) = self.to.edited {
+            // The DOM may no longer hold what was written last. JS compares.
+            edited.get();
+            self.to.write(&value);
+        } else if self.last.is_none() {
+            self.to.write_first(&value);
+            self.last = Some(value);
+        } else if self.last.as_ref() != Some(&value) {
+            self.to.write(&value);
+            self.last = Some(value);
+        }
     }
 }
 
@@ -192,30 +235,18 @@ where
     F: Fn() -> V + 'static,
     V: Value,
 {
-    fn bind(self, to: Binding) {
-        let mut last = None;
-        effect(move || {
-            let value = self();
-            if let Some(edited) = to.edited {
-                // The DOM may no longer hold what was written last. JS compares.
-                edited.get();
-                to.write(&value);
-            } else if last.is_none() {
-                to.write_first(&value);
-                last = Some(value);
-            } else if last.as_ref() != Some(&value) {
-                to.write(&value);
-                last = Some(value);
-            }
-        });
+    type Part = Bound<F, V>;
+    fn bind(self, to: Binding) -> Self::Part {
+        Bound { read: self, to, last: None }
     }
 }
 
 macro_rules! signal_attribute {
     ($($name:ident)*) => {$(
         impl<V: Value + Clone> Attribute for $name<V> {
-            fn bind(self, to: Binding) {
-                (move || self.get()).bind(to)
+            type Part = Bound<Self, V>;
+            fn bind(self, to: Binding) -> Self::Part {
+                Bound { read: self, to, last: None }
             }
         }
     )*};
@@ -223,15 +254,19 @@ macro_rules! signal_attribute {
 signal_attribute!(Signal ReadSignal Memo);
 
 #[doc(hidden)]
-pub fn bind(node: u32, name: &Name, target: Target, preset: bool, value: impl Attribute) {
-    value.bind(Binding { node, name: name.id(), target, edited: None, preset });
+pub fn bind<A: Attribute>(node: u32, name: &Name, target: Target, preset: bool, value: A) -> A::Part {
+    value.bind(Binding { node, name: name.id(), target, edited: None, preset })
 }
 
 #[doc(hidden)]
 pub fn listen(node: u32, event: &Name, handler: impl FnMut(&Event) + 'static) {
-    let event = event.id();
-    let handler = runtime::add_handler(Box::new(handler));
-    rt(|r| r.emit([op::LISTEN, node, event, handler]));
+    #[inline(never)]
+    fn add(node: u32, event: &Name, handler: runtime::Handler) {
+        let event = event.id();
+        let handler = runtime::add_handler(handler);
+        rt(|r| r.emit([op::LISTEN, node, event, handler]));
+    }
+    add(node, event, Box::new(handler));
 }
 
 /// `value={..}` or `checked={..}` on a form control. The state in wasm decides
@@ -246,7 +281,8 @@ pub fn control(
     mut handler: impl FnMut(&Event) + 'static,
 ) {
     let edited = crate::signal(());
-    value.bind(Binding { node, name: name.id(), target: Target::Prop, edited: Some(edited), preset: true });
+    // Not with the rest of the view: this one also runs after every edit.
+    group(value.bind(Binding { node, name: name.id(), target: Target::Prop, edited: Some(edited), preset: true }));
     listen(node, event, move |e| {
         handler(e);
         edited.update(|_| ());

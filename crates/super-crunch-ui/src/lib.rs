@@ -41,7 +41,7 @@ pub use event::Event;
 pub use platform::{Timer, frames, log, next_frame, now, request_frame, set_interval, set_timeout, sleep};
 pub use runtime::{after_update, flush, live_counts, on_cleanup, spawn, untrack};
 pub use signal::{Memo, ReadSignal, Selector, Signal, effect, memo, selector, signal};
-pub use view::{Child, Either, View, show, show_or};
+pub use view::{Child, Either, Part, View, show, show_or};
 pub use super_crunch_ui_macro::view;
 
 /// Used by generated code. Not a public API.
@@ -56,9 +56,13 @@ pub mod __private {
         f
     }
 
-    pub fn child(anchor: u32, only_child: bool, child: impl Child) {
-        // The state only matters to an owner that updates the child later.
-        let _state = child.mount(Slot { anchor, only_child });
+    pub fn child<C: Child>(anchor: u32, only_child: bool, child: C) -> C::Part {
+        child.part(Slot { anchor, only_child })
+    }
+
+    /// Evaluate the parts of a view now, and again when their signals change.
+    pub fn group(parts: impl crate::view::Part) {
+        crate::view::group(parts);
     }
 
     pub mod abi {

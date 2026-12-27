@@ -32,15 +32,18 @@ open site/index.html        # works from disk, without a server
 npm run build               # only the examples, as examples/*/dist/index.html
 ```
 
-`site/` has the examples, and the same grid and table built with super-crunch-ui, React,
-Solid and plain JavaScript. `site/compare.html` switches between them.
+`site/` has the examples, and three apps built with super-crunch-ui and with other
+frameworks: an issue tracker with 20,000 issues (React, Solid), and a grid and a
+table as stress tests (React, Solid, plain JavaScript). `site/compare.html`
+switches between them.
 `.github/workflows/pages.yml` publishes the same files to GitHub Pages; choose
 "GitHub Actions" as the source under Settings, Pages.
 
 ## What it does
 
-* **Fine-grained updates.** Signals know which text node, attribute or list
-  depends on them. Nothing is re-rendered or compared.
+* **Fine-grained updates.** A signal knows which views and lists depend on it.
+  When it changes, only their values are evaluated again, and only those that
+  differ are written. No tree is rendered again or compared.
 * **Every element.** All HTML, SVG and MathML tags, attributes, properties and
   events. `view!` rejects misspelled syntax when compiling.
 * **A verifier.** In development, the framework keeps its own copy of the
@@ -62,7 +65,7 @@ Solid and plain JavaScript. `site/compare.html` switches between them.
 | `crates/super-crunch-ui-api` | generated bindings for browser APIs |
 | `js/` | the browser runtime and the verifier |
 | `bin/` | `super-crunch-ui dev` and `super-crunch-ui build` |
-| `examples/` | `board`, `grid`, `rows`, `media` |
+| `examples/` | `board`, `tracker`, `grid`, `rows`, `media` |
 | `bench/` | benchmarks, with the same apps in React, Solid and plain JS |
 | `tests/` | browser tests |
 
@@ -79,6 +82,6 @@ BROWSER=firefox npm test       # or webkit; install with `npx playwright install
 npx super-crunch-ui build DIR         # production build in DIR/dist, for a web server
 npx super-crunch-ui build DIR --single-file   # one HTML file, also opens from disk
 npx super-crunch-ui build DIR --offline       # with a service worker
-npm run bench                  # also bench:grid, bench:load, bench:bridge
+npm run bench:tracker          # also bench, bench:grid, bench:load, bench:bridge
 npm run bindings               # regenerate crates/super-crunch-ui-api
 ```

@@ -2,7 +2,7 @@
 
 use crate::hash::FastMap;
 use crate::proto::op;
-use crate::runtime::{Scope, rt, untrack};
+use crate::runtime::{Scope, rt, untrack, with_owner};
 use crate::signal::{Memo, ReadSignal, Signal, cell, effect, signal};
 use crate::view::{Child, Slot, View};
 use std::cell::RefCell;
@@ -62,8 +62,9 @@ struct Each<S, KF, VF> {
 
 struct Row<K, T: 'static> {
     key: K,
-    scope: Scope,
     view: View,
+    /// Also the owner of everything the row's view created: disposing it
+    /// disposes the row.
     item: Signal<T>,
     /// The signal's value, to compare against without a lookup.
     value: Rc<RefCell<T>>,
@@ -78,6 +79,7 @@ where
     VF: Fn(ReadSignal<S::Item>) -> View + 'static,
 {
     type State = Rc<RefCell<Vec<Row<K, S::Item>>>>;
+    crate::view::mounted_once!();
 
     fn mount(self, slot: Slot) -> Self::State {
         let rows: Self::State = Rc::default();
@@ -126,13 +128,10 @@ fn reconcile<K: Eq + Hash, T: Clone + PartialEq>(
     slot: Slot,
 ) -> Vec<Row<K, T>> {
     let build = |key: K, item: &T, before: u32| {
-        let scope = scope.child();
-        let (view, item) = scope.run(|| {
-            let item = signal(item.clone());
-            (view(item.read_only()), item)
-        });
+        let item = scope.run(|| signal(item.clone()));
+        let view = with_owner(item.id, item.version, || view(item.read_only()));
         view.insert(before);
-        Row { key, scope, view, item, value: cell(item.id, item.version) }
+        Row { key, view, item, value: cell(item.id, item.version) }
     };
     let update = |row: &Row<K, T>, item: &T| {
         let changed = *row.value.borrow() != *item;
@@ -198,12 +197,12 @@ fn reconcile<K: Eq + Hash, T: Clone + PartialEq>(
         let gone: Vec<_> = middle.into_iter().flatten().collect();
         remove_all(&gone, slot);
         for row in gone {
-            row.scope.dispose();
+            row.item.dispose();
         }
     } else {
         for row in middle.into_iter().flatten() {
             row.view.remove();
-            row.scope.dispose();
+            row.item.dispose();
         }
     }
 

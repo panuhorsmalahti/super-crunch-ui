@@ -8,21 +8,39 @@ const read = async (name) => JSON.parse(await readFile(join(RESULTS, `${name}.js
 
 /** [{ title, note, columns, rows: [[label, ...numbers]], digits, best }] */
 export async function tables() {
-  const [rows, grid, load, bridge] = await Promise.all(['rows', 'grid', 'load', 'bridge'].map(read));
+  const [tracker, rows, grid, load, bridge] = await Promise.all(['tracker', 'rows', 'grid', 'load', 'bridge'].map(read));
   const out = [];
   const add = (group, title, note, data, labelKey, pick, digits, best = 'low') => {
     const columns = Object.keys(data[0]).filter((k) => k !== labelKey);
     out.push({ group, title, note, columns, digits, best, rows: data.map((r) => [r[labelKey], ...columns.map((c) => pick(r[c]))]) });
   };
+  // How many times longer each version takes than the first one, over all rows.
+  const relative = (table) => {
+    const ratio = (i) => Math.exp(table.rows.reduce((sum, r) => sum + Math.log(r[i] / r[1]), 0) / table.rows.length);
+    table.rows.push([`relative to ${table.columns[0]} (geometric mean)`, ...table.columns.map((_, i) => ratio(i + 1))]);
+  };
+  if (tracker) {
+    const issues = tracker.issues.toLocaleString('en-US');
+    for (const [kind, title, note] of [
+      ['script', 'Script time', `Milliseconds from the event until the DOM is up to date, with ${issues} issues.`],
+      ['total', 'Script, style and layout', 'The same, plus the work the browser does because of it.'],
+    ]) {
+      add('Issue tracker', title, note, tracker.summary, 'name', (v) => v[kind], 2);
+      relative(out.at(-1));
+    }
+  }
+  if (load?.tracker) {
+    add('Loading the issue tracker', 'First contentful paint', 'Milliseconds, empty cache.', load.tracker, 'load', (v) => v.painted, 0);
+    add('Loading the issue tracker', 'Ready', 'Milliseconds until a click on "Next" turns the page.', load.tracker, 'load', (v) => v.ready, 0);
+    add('Loading the issue tracker', 'Transferred', 'Kilobytes, compressed.', load.tracker.slice(0, 1).map((r) => ({ ...r, load: 'whole page' })), 'load', (v) => v.kB, 0);
+  }
   if (rows) {
     for (const [kind, title, note] of [
       ['script', 'Script time', 'Milliseconds from the click until the DOM is up to date.'],
       ['total', 'Script, style and layout', 'The same, plus the work the browser does because of it.'],
     ]) {
       add('Table rows', title, note, rows.summary, 'name', (v) => v[kind], 2);
-      const table = out.at(-1);
-      const ratio = (i) => Math.exp(table.rows.reduce((sum, r) => sum + Math.log(r[i] / r[1]), 0) / table.rows.length);
-      table.rows.push(['relative to vanilla (geometric mean)', ...table.columns.map((_, i) => ratio(i + 1))]);
+      relative(out.at(-1));
     }
   }
   if (grid) {
@@ -45,7 +63,8 @@ export async function tables() {
       ],
     });
   }
-  const environment = rows && `${rows.cpu}, headless Chromium ${rows.browser}, ${rows.date.slice(0, 10)}`;
+  const first = tracker ?? rows;
+  const environment = first && `${first.cpu}, headless Chromium ${first.browser}, ${first.date.slice(0, 10)}`;
   return { environment, tables: out };
 }
 

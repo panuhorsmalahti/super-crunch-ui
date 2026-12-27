@@ -34,6 +34,7 @@ impl Name {
         Name { text, id: LazyId(AtomicU32::new(u32::MAX)) }
     }
 
+    #[inline(never)]
     pub(crate) fn id(&self) -> u32 {
         static NEXT: AtomicU32 = AtomicU32::new(0);
         let id = self.id.get(&NEXT);
@@ -63,6 +64,7 @@ impl Template {
     }
 
     /// Clone it and return the id of the root. The other bound nodes follow.
+    #[inline(never)]
     pub fn instantiate(&self) -> u32 {
         static NEXT: AtomicU32 = AtomicU32::new(0);
         let id = self.id.get(&NEXT);

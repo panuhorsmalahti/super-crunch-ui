@@ -1,0 +1,11 @@
+[package]
+name = "tracker"
+version.workspace = true
+edition.workspace = true
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+super-crunch-ui.workspace = true

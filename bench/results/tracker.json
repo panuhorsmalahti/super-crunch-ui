@@ -1,0 +1,295 @@
+{
+  "browser": "161.0.8219.4",
+  "cpu": "Apple M3 Pro",
+  "date": "2026-12-27T18:36:16.965Z",
+  "rounds": 5,
+  "issues": 20000,
+  "warm": 10,
+  "summary": [
+    {
+      "name": "search: type one letter",
+      "super-crunch-ui": {
+        "script": 1.4474999979138374,
+        "total": 3.402499996125698
+      },
+      "solid": {
+        "script": 1.844999998807907,
+        "total": 3.7650000005960464
+      },
+      "react": {
+        "script": 1.709999993443489,
+        "total": 3.6349999979138374
+      }
+    },
+    {
+      "name": "search: narrow to two words",
+      "super-crunch-ui": {
+        "script": 1.7424999997019768,
+        "total": 4.200000002980232
+      },
+      "solid": {
+        "script": 2.317500002682209,
+        "total": 4.784999996423721
+      },
+      "react": {
+        "script": 2.1700000017881393,
+        "total": 4.632500007748604
+      }
+    },
+    {
+      "name": "search: clear",
+      "super-crunch-ui": {
+        "script": 1.1274999976158142,
+        "total": 5.125
+      },
+      "solid": {
+        "script": 1.8750000074505806,
+        "total": 5.7349999994039536
+      },
+      "react": {
+        "script": 1.8100000023841858,
+        "total": 5.674999997019768
+      }
+    },
+    {
+      "name": "filter by status",
+      "super-crunch-ui": {
+        "script": 0.9550000056624413,
+        "total": 3.8450000062584877
+      },
+      "solid": {
+        "script": 1.7699999958276749,
+        "total": 4.5625
+      },
+      "react": {
+        "script": 1.5549999997019768,
+        "total": 4.362500004470348
+      }
+    },
+    {
+      "name": "filter by assignee",
+      "super-crunch-ui": {
+        "script": 1.0375000014901161,
+        "total": 4.3275000005960464
+      },
+      "solid": {
+        "script": 1.8524999991059303,
+        "total": 5.137500002980232
+      },
+      "react": {
+        "script": 1.6375000029802322,
+        "total": 4.982500001788139
+      }
+    },
+    {
+      "name": "sort by title",
+      "super-crunch-ui": {
+        "script": 5.435000002384186,
+        "total": 8.794999994337559
+      },
+      "solid": {
+        "script": 12.047499999403954,
+        "total": 15.395000003278255
+      },
+      "react": {
+        "script": 11.980000004172325,
+        "total": 15.359999999403954
+      }
+    },
+    {
+      "name": "reverse the sort",
+      "super-crunch-ui": {
+        "script": 5.865000002086163,
+        "total": 9.120000004768372
+      },
+      "solid": {
+        "script": 12.614999994635582,
+        "total": 15.957499995827675
+      },
+      "react": {
+        "script": 12.530000001192093,
+        "total": 15.837499998509884
+      }
+    },
+    {
+      "name": "next page",
+      "super-crunch-ui": {
+        "script": 0.9525000005960464,
+        "total": 4.322499997913837
+      },
+      "solid": {
+        "script": 1.7599999979138374,
+        "total": 5.125
+      },
+      "react": {
+        "script": 1.469999998807907,
+        "total": 4.802499994635582
+      }
+    },
+    {
+      "name": "open an issue",
+      "super-crunch-ui": {
+        "script": 0.33249999582767487,
+        "total": 1.6949999928474426
+      },
+      "solid": {
+        "script": 0.380000002682209,
+        "total": 1.7775000035762787
+      },
+      "react": {
+        "script": 0.6124999970197678,
+        "total": 2.0125000029802322
+      }
+    },
+    {
+      "name": "switch to another issue",
+      "super-crunch-ui": {
+        "script": 0.2224999964237213,
+        "total": 0.75
+      },
+      "solid": {
+        "script": 0.2524999976158142,
+        "total": 0.7900000065565109
+      },
+      "react": {
+        "script": 0.4775000065565109,
+        "total": 0.9474999904632568
+      }
+    },
+    {
+      "name": "close the issue",
+      "super-crunch-ui": {
+        "script": 0.18250000476837158,
+        "total": 0.9400000050663948
+      },
+      "solid": {
+        "script": 0.22999999672174454,
+        "total": 0.9750000014901161
+      },
+      "react": {
+        "script": 0.4724999964237213,
+        "total": 1.307499997317791
+      }
+    },
+    {
+      "name": "edit its title, one key",
+      "super-crunch-ui": {
+        "script": 2.1375000029802322,
+        "total": 2.5574999898672104
+      },
+      "solid": {
+        "script": 5.917500004172325,
+        "total": 6.257500007748604
+      },
+      "react": {
+        "script": 5.945000007748604,
+        "total": 6.332500010728836
+      }
+    },
+    {
+      "name": "change its status",
+      "super-crunch-ui": {
+        "script": 2.105000004172325,
+        "total": 2.630000002682209
+      },
+      "solid": {
+        "script": 5.944999992847443,
+        "total": 6.3599999994039536
+      },
+      "react": {
+        "script": 5.857500001788139,
+        "total": 6.302500002086163
+      }
+    },
+    {
+      "name": "toggle one of its labels",
+      "super-crunch-ui": {
+        "script": 2.1575000062584877,
+        "total": 2.6075000017881393
+      },
+      "solid": {
+        "script": 5.957499995827675,
+        "total": 6.2874999940395355
+      },
+      "react": {
+        "script": 5.902499996125698,
+        "total": 6.252500005066395
+      }
+    },
+    {
+      "name": "receive 200 changes",
+      "super-crunch-ui": {
+        "script": 2.652499996125698,
+        "total": 5.954999998211861
+      },
+      "solid": {
+        "script": 7.182500004768372,
+        "total": 10.537500001490116
+      },
+      "react": {
+        "script": 7.097500003874302,
+        "total": 10.467500001192093
+      }
+    },
+    {
+      "name": "close all matching issues",
+      "super-crunch-ui": {
+        "script": 3.2924999967217445,
+        "total": 6.419999994337559
+      },
+      "solid": {
+        "script": 7.5200000032782555,
+        "total": 10.844999998807907
+      },
+      "react": {
+        "script": 7.47749999910593,
+        "total": 10.73250000178814
+      }
+    },
+    {
+      "name": "switch to the board",
+      "super-crunch-ui": {
+        "script": 0.9950000047683716,
+        "total": 3.2650000005960464
+      },
+      "solid": {
+        "script": 1.9350000023841858,
+        "total": 4.102500006556511
+      },
+      "react": {
+        "script": 1.625,
+        "total": 3.8524999991059303
+      }
+    },
+    {
+      "name": "switch back to the list",
+      "super-crunch-ui": {
+        "script": 1.005000002682209,
+        "total": 4.857500001788139
+      },
+      "solid": {
+        "script": 1.7599999904632568,
+        "total": 5.475000008940697
+      },
+      "react": {
+        "script": 1.5200000032782555,
+        "total": 5.320000000298023
+      }
+    },
+    {
+      "name": "load all data again",
+      "super-crunch-ui": {
+        "script": 6.4525000005960464,
+        "total": 9.807499997317791
+      },
+      "solid": {
+        "script": 11.112499997019768,
+        "total": 14.530000001192093
+      },
+      "react": {
+        "script": 10.952500000596046,
+        "total": 14.412500001490116
+      }
+    }
+  ]
+}

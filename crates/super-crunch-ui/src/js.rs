@@ -82,7 +82,10 @@ pub(crate) fn alloc(len: usize) -> *mut u8 {
 }
 
 /// Any JS value. Strings and numbers are copied; objects stay in JS.
-#[derive(Clone, Debug, PartialEq, Default)]
+///
+/// `{:?}` shows numbers to six decimals: exact formatting of floats would add
+/// some 15 kB to every app, for the sake of error messages.
+#[derive(Clone, PartialEq, Default)]
 pub enum JsValue {
     #[default]
     Undefined,
@@ -92,6 +95,61 @@ pub enum JsValue {
     BigInt(i64),
     String(String),
     Object(JsObject),
+}
+
+impl std::fmt::Debug for JsValue {
+    fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+        struct Number(f64);
+        impl std::fmt::Debug for Number {
+            fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+                let n = self.0;
+                if n.is_nan() {
+                    return f.write_str("NaN");
+                }
+                if n < 0.0 {
+                    f.write_str("-")?;
+                }
+                let magnitude = n.abs();
+                if magnitude.is_infinite() {
+                    return f.write_str("Infinity");
+                }
+                if magnitude >= 1e15 {
+                    // Too large for exact digits: the leading one and the power of ten.
+                    let (mut leading, mut exponent) = (magnitude, 0);
+                    while leading >= 10.0 {
+                        leading /= 10.0;
+                        exponent += 1;
+                    }
+                    return write!(f, "{}e{exponent}", leading as u64);
+                }
+                let mut whole = magnitude as u64;
+                let mut millionths = ((magnitude - whole as f64) * 1e6 + 0.5) as u64;
+                if millionths >= 1_000_000 {
+                    whole += 1;
+                    millionths = 0;
+                }
+                write!(f, "{whole}")?;
+                if millionths > 0 {
+                    let mut width = 6;
+                    while millionths % 10 == 0 {
+                        millionths /= 10;
+                        width -= 1;
+                    }
+                    write!(f, ".{millionths:0width$}")?;
+                }
+                Ok(())
+            }
+        }
+        match self {
+            JsValue::Undefined => f.write_str("Undefined"),
+            JsValue::Null => f.write_str("Null"),
+            JsValue::Bool(b) => f.debug_tuple("Bool").field(b).finish(),
+            JsValue::Number(n) => f.debug_tuple("Number").field(&Number(*n)).finish(),
+            JsValue::BigInt(n) => f.debug_tuple("BigInt").field(n).finish(),
+            JsValue::String(s) => f.debug_tuple("String").field(s).finish(),
+            JsValue::Object(o) => f.debug_tuple("Object").field(o).finish(),
+        }
+    }
 }
 
 impl JsValue {

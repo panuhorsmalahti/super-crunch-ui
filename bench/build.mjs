@@ -18,6 +18,9 @@ const solid = {
   },
 };
 
+// The tracker has no hand-written version: nobody builds an app like it that way.
+const VERSIONS = { rows: ['vanilla', 'react', 'solid'], grid: ['vanilla', 'react', 'solid'], tracker: ['react', 'solid'] };
+
 const page = (app, name) => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><title>${name} ${app}</title><link rel="stylesheet" href="./${app}.css"></head>
 <body>${app === 'grid' ? '<header id="head"></header><main id="grid" style="--size:300"></main>' : '<div id="main"></div>'}
@@ -28,7 +31,8 @@ export async function buildAll(apps = ['rows', 'grid'], { out: root = OUT, singl
   await rm(root, { recursive: true, force: true });
   for (const app of apps) {
     await buildWasm(join(ROOT, 'examples', app), { out: join(root, app, 'super-crunch-ui'), singleFile });
-    for (const [name, ext] of [['vanilla', 'js'], ['react', 'jsx'], ['solid', 'jsx']]) {
+    for (const name of VERSIONS[app]) {
+      const ext = name === 'vanilla' ? 'js' : 'jsx';
       const out = join(root, app, name);
       await mkdir(out, { recursive: true });
       const result = await esbuild.build({

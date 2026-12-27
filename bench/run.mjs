@@ -3,7 +3,11 @@
 //   script  from the click until the DOM is up to date
 //   total   the same, plus the style and layout work it causes
 //
-//   node bench/run.mjs [--rounds 5] [--serve]
+// A processor that has been idle runs slowly for its first few milliseconds, so
+// each sample starts with `--warm` milliseconds of busy waiting, as in
+// tracker.mjs. `--warm 0` turns that off.
+//
+//   node bench/run.mjs [--rounds 5] [--warm 10] [--serve]
 import { mkdir, writeFile } from 'node:fs/promises';
 import { cpus } from 'node:os';
 import { join } from 'node:path';
@@ -16,6 +20,7 @@ const flag = (name, fallback) => {
   return i < 0 ? fallback : Number(process.argv[i + 1]);
 };
 const rounds = flag('rounds', 5);
+const warm = flag('warm', 10);
 const FRAMEWORKS = ['vanilla', 'super-crunch-ui', 'solid', 'react'];
 
 // `before` runs ahead of every sample, and is not timed.
@@ -49,7 +54,7 @@ for (let round = 0; round < rounds; round++) {
     await page.goto(`${server.url}rows/${framework}/`);
     await page.waitForFunction((f) => (f === 'super-crunch-ui' ? window.app : document.querySelector('#run')), framework);
     for (const operation of OPERATIONS) {
-      const samples = await page.evaluate(measure, operation);
+      const samples = await page.evaluate(measure, { ...operation, warm });
       results[operation.name][framework].script.push(...samples.map((s) => s[0]));
       results[operation.name][framework].total.push(...samples.map((s) => s[1]));
     }
@@ -61,7 +66,7 @@ const version = browser.version();
 await browser.close();
 server.close();
 
-async function measure({ before, click, rows, samples = 10 }) {
+async function measure({ before, click, rows, samples = 10, warm }) {
   const tbody = document.querySelector('#tbody');
   const frame = () => new Promise((done) => requestAnimationFrame(() => setTimeout(done)));
   const press = (selector) => document.querySelector(selector).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }));
@@ -77,6 +82,7 @@ async function measure({ before, click, rows, samples = 10 }) {
     document.body.offsetHeight;
     const target = document.querySelector(click);
     const event = new MouseEvent('click', { bubbles: true, cancelable: true });
+    for (const until = performance.now() + warm; performance.now() < until; );
     const start = performance.now();
     target.dispatchEvent(event);
     // React finishes the update in a microtask.
@@ -111,4 +117,4 @@ for (const kind of ['script', 'total']) {
 const text = lines.join('\n');
 console.log(text);
 await mkdir(join(import.meta.dirname, 'results'), { recursive: true });
-await writeFile(join(import.meta.dirname, 'results', 'rows.json'), JSON.stringify({ browser: version, cpu: cpus()[0].model, date: new Date().toISOString(), rounds, summary }, null, 2));
+await writeFile(join(import.meta.dirname, 'results', 'rows.json'), JSON.stringify({ browser: version, cpu: cpus()[0].model, date: new Date().toISOString(), rounds, warm, summary }, null, 2));

@@ -61,8 +61,19 @@ A `{value}` in the markup is an empty text node. It shows text itself, or marks
 the position before which other content is inserted. No comment nodes or wrapper
 elements are needed.
 
+All text and attribute values of one `view!` share one effect. When a signal
+that any of them reads changes, each is evaluated again and compared with what
+it wrote last, and only those that differ are written. One effect per view, not
+one per value, makes a view cheaper to create and to remove, which is what long
+lists consist of. The price is that the other values of the same view are
+evaluated again as well, so an expensive computation belongs in a `memo`.
+Whatever produces structure has an effect of its own: a child view, `show`, a
+list. So has a form control.
+
 `each` keeps list items by key. It skips what stayed in place at both ends, then
-finds the longest run of items already in order and moves only the others.
+finds the longest run of items already in order and moves only the others. An
+item's signal owns everything its view created, so removing an item frees all of
+it at once.
 
 Form controls are controlled by state: after each edit, the property is written
 again from the signal. If a handler rejects a character, it disappears.
@@ -78,6 +89,16 @@ When the app starts, it builds its document off screen and exchanges it for the
 prerendered one within one task, so nothing flickers. This is not hydration: there
 is no matching of existing nodes, and no way for it to go wrong. The price is
 that the first screen is built twice.
+
+For a first screen with tens of thousands of elements that price is too high:
+the browser is busy with the prerendered page while the app could already run.
+Such an app turns prerendering off in its `Cargo.toml`, as `examples/grid` does,
+and the build points it out when a first screen is large:
+
+```toml
+[package.metadata.super-crunch-ui]
+prerender = false
+```
 
 Apps that need data from the browser get an "Unavailable" error while
 prerendering, and usually show the same as while loading.

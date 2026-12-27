@@ -12,6 +12,8 @@ const RUNTIME = join(dirname(fileURLToPath(import.meta.url)), '..', 'js');
 const TARGET = 'wasm32-unknown-unknown';
 const INLINE_STYLES_UP_TO = 50_000;
 const HTML_COMMENT = '<!--app-->';
+// A first screen larger than this is reported, as prerendering may not pay off.
+const LARGE_PAGE = 500_000;
 
 async function cargo(manifest, name, targetDir, verify) {
   const args = ['build', '--release', '--target', TARGET, '--manifest-path', manifest, '-p', name];
@@ -60,33 +62,45 @@ async function minify(source) {
  *
  * A production build is prerendered: the app runs once, here, and the page it
  * produces becomes part of index.html, in place of `<!--app-->`. It is visible
- * before any script or wasm has loaded.
+ * before any script or wasm has loaded. An app turns this off with
+ * `prerender = false` under `[package.metadata.super-crunch-ui]` in its
+ * Cargo.toml, and the `prerender` option overrules that.
  *
  * With `offline`, a service worker keeps the app usable without a network. The
  * app has to call `web::register_service_worker`.
  *
  * With `singleFile`, index.html contains everything and can be opened from disk.
  */
-export async function build(dir, { dev = false, singleFile = false, offline = false, out = resolve(dir, 'dist') } = {}) {
+export async function build(dir, { dev = false, singleFile = false, offline = false, prerender: asked, out = resolve(dir, 'dist') } = {}) {
   const started = performance.now();
   dir = resolve(dir);
   const manifest = join(dir, 'Cargo.toml');
   const { stdout } = await run('cargo', ['metadata', '--no-deps', '--format-version', '1', '--manifest-path', manifest], { maxBuffer: 1 << 26 });
   const metadata = JSON.parse(stdout);
-  const name = metadata.packages.find((p) => resolve(p.manifest_path) === manifest)?.name;
-  if (!name) throw new Error(`${manifest} is not a package`);
+  const crate = metadata.packages.find((p) => resolve(p.manifest_path) === manifest);
+  if (!crate) throw new Error(`${manifest} is not a package`);
+  const name = crate.name;
+  let html = await readFile(join(dir, 'index.html'), 'utf8');
+  const prerendered = !dev && html.includes(HTML_COMMENT) && (asked ?? crate.metadata?.['super-crunch-ui']?.prerender ?? true);
 
   // The verified build contains the mirror, which prerendering reads. Build the
   // plain one second so that both do not fight over the same output file.
-  const verified = await cargo(manifest, name, metadata.target_directory, true);
+  const verified = dev || prerendered ? await cargo(manifest, name, metadata.target_directory, true) : null;
   const wasm = dev ? verified : await optimize(await cargo(manifest, name, metadata.target_directory, false));
 
   await rm(out, { recursive: true, force: true });
   await mkdir(join(out, 'super-crunch-ui'), { recursive: true });
-  let html = await readFile(join(dir, 'index.html'), 'utf8');
-  if (!dev && html.includes(HTML_COMMENT)) {
+  if (prerendered) {
     const page = await prerender(verified);
+    if (page.length > LARGE_PAGE && asked === undefined) {
+      console.warn(
+        `${basename(dir)}: the prerendered first screen is ${(page.length / 1e6).toFixed(1)} MB. A page that large is seen sooner but can be used later than without prerendering. ` +
+          'To turn it off, set `prerender = false` under [package.metadata.super-crunch-ui] in Cargo.toml.',
+      );
+    }
     html = html.replace(HTML_COMMENT, () => page);
+  } else if (!dev) {
+    html = html.replace(HTML_COMMENT, '');
   }
   // Fetch the module together with the script instead of after it.
   const hints =

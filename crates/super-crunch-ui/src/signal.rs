@@ -57,9 +57,45 @@ handle!(
     Memo
 );
 
-pub(crate) fn cell<T: 'static>(id: u32, version: u32) -> Rc<RefCell<T>> {
-    let any: Rc<dyn Any> = rt(|r| r.value(id, version)).expect(DISPOSED);
+// The functions below that are not generic stay out of line on purpose: they
+// are behind every signal and binding of an app, and inlined into each of those
+// they would be most of its code.
+
+#[inline(never)]
+fn value(id: u32, version: u32) -> Rc<dyn Any> {
+    rt(|r| r.value(id, version)).expect(DISPOSED)
+}
+
+/// The value of a signal, subscribing whatever is running to it.
+#[inline(never)]
+fn tracked_value(id: u32, version: u32) -> Rc<dyn Any> {
+    rt(|r| {
+        let value = r.value(id, version).expect(DISPOSED);
+        r.track(id);
+        value
+    })
+}
+
+/// The same for a memo, which is first brought up to date.
+#[inline(never)]
+fn tracked_memo(id: u32, version: u32) -> Rc<dyn Any> {
+    let value = value(id, version);
+    runtime::refresh(id);
+    rt(|r| r.track(id));
+    value
+}
+
+#[inline(never)]
+fn notify(id: u32) {
+    rt(|r| r.notify(id));
+}
+
+fn typed<T: 'static>(any: Rc<dyn Any>) -> Rc<RefCell<T>> {
     any.downcast().unwrap_or_else(|_| unreachable!())
+}
+
+pub(crate) fn cell<T: 'static>(id: u32, version: u32) -> Rc<RefCell<T>> {
+    typed(value(id, version))
 }
 
 macro_rules! reads {
@@ -67,8 +103,7 @@ macro_rules! reads {
         impl<T: 'static> $name<T> {
             /// Read by reference, and subscribe.
             pub fn with<R>(self, f: impl FnOnce(&T) -> R) -> R {
-                let cell = cell::<T>(self.id, self.version);
-                rt(|r| r.track(self.id));
+                let cell = typed::<T>(tracked_value(self.id, self.version));
                 let value = cell.borrow();
                 f(&value)
             }
@@ -95,8 +130,11 @@ reads!(Signal);
 reads!(ReadSignal);
 
 pub fn signal<T: 'static>(value: T) -> Signal<T> {
-    let cell: Rc<dyn Any> = Rc::new(RefCell::new(value));
-    Signal::from_slot(rt(|r| r.create(Kind::Signal(cell), State::Clean)))
+    #[inline(never)]
+    fn create(cell: Rc<dyn Any>) -> (u32, u32) {
+        rt(|r| r.create(Kind::Signal(cell), State::Clean))
+    }
+    Signal::from_slot(create(Rc::new(RefCell::new(value))))
 }
 
 impl<T: 'static> Signal<T> {
@@ -110,7 +148,7 @@ impl<T: 'static> Signal<T> {
             return;
         }
         let old = cell.replace(value);
-        rt(|r| r.notify(self.id));
+        notify(self.id);
         drop(old);
     }
 
@@ -118,7 +156,7 @@ impl<T: 'static> Signal<T> {
     pub fn update<R>(self, f: impl FnOnce(&mut T) -> R) -> R {
         let cell = cell::<T>(self.id, self.version);
         let result = f(&mut cell.borrow_mut());
-        rt(|r| r.notify(self.id));
+        notify(self.id);
         result
     }
 
@@ -144,15 +182,17 @@ pub fn memo<T: PartialEq + 'static>(mut f: impl FnMut() -> T + 'static) -> Memo<
         }
         changed
     };
-    Memo::from_slot(rt(|r| r.create(Kind::Memo(cell, Some(Box::new(recompute))), State::Dirty)))
+    #[inline(never)]
+    fn create(cell: Rc<dyn Any>, recompute: Box<dyn FnMut() -> bool>) -> (u32, u32) {
+        rt(|r| r.create(Kind::Memo(cell, Some(recompute)), State::Dirty))
+    }
+    Memo::from_slot(create(cell, Box::new(recompute)))
 }
 
 impl<T: 'static> Memo<T> {
     /// Read by reference, and subscribe.
     pub fn with<R>(self, f: impl FnOnce(&T) -> R) -> R {
-        let cell = cell::<Option<T>>(self.id, self.version);
-        runtime::refresh(self.id);
-        rt(|r| r.track(self.id));
+        let cell = typed::<Option<T>>(tracked_memo(self.id, self.version));
         let value = cell.borrow();
         f(value.as_ref().expect("super-crunch-ui: memo depends on itself"))
     }
@@ -176,14 +216,17 @@ impl<T: 'static> Memo<T> {
 
 /// Run `f` now, and again whenever something it read has changed.
 pub fn effect(f: impl FnMut() + 'static) {
-    let f: Box<dyn FnMut()> = Box::new(f);
-    let (id, _) = rt(|r| r.create(Kind::Effect(Some(f)), State::Dirty));
-    runtime::refresh(id);
+    #[inline(never)]
+    fn create(f: Box<dyn FnMut()>) {
+        let (id, _) = rt(|r| r.create(Kind::Effect(Some(f)), State::Dirty));
+        runtime::refresh(id);
+    }
+    create(Box::new(f));
 }
 
 struct SelectorState<K> {
     current: Option<K>,
-    entries: FastMap<K, Signal<bool>>,
+    entries: FastMap<K, runtime::Flag>,
     /// Sweep unused entries once the map grows past this.
     sweep_at: usize,
 }
@@ -218,11 +261,11 @@ pub fn selector<K: Eq + Hash + Clone + 'static>(current: impl Fn() -> Option<K> 
             let find = |k: Option<K>| k.and_then(|k| s.entries.get(&k).copied());
             (find(prev), find(next))
         };
-        if let Some(signal) = off {
-            signal.set(false);
+        if let Some(flag) = off {
+            flag.set(false);
         }
-        if let Some(signal) = on {
-            signal.set(true);
+        if let Some(flag) = on {
+            flag.set(true);
         }
     });
     Selector { state, scope }
@@ -232,23 +275,22 @@ impl<K: Eq + Hash + Clone + 'static> Selector<K> {
     /// Whether `key` is selected. Subscribes to changes for this key only.
     pub fn is(&self, key: &K) -> bool {
         let known = self.state.borrow().entries.get(key).copied();
-        let signal = known.unwrap_or_else(|| {
+        let flag = known.unwrap_or_else(|| {
             let mut s = self.state.borrow_mut();
             if s.entries.len() >= s.sweep_at {
-                s.entries.retain(|_, signal| {
-                    let used = rt(|r| r.has_subs(signal.id));
+                s.entries.retain(|_, flag| {
+                    let used = flag.has_subs();
                     if !used {
-                        signal.dispose();
+                        flag.dispose();
                     }
                     used
                 });
                 s.sweep_at = (s.entries.len() * 2).max(64);
             }
-            let selected = s.current.as_ref() == Some(key);
-            let signal = self.scope.run(|| signal(selected));
-            s.entries.insert(key.clone(), signal);
-            signal
+            let flag = self.scope.flag(s.current.as_ref() == Some(key));
+            s.entries.insert(key.clone(), flag);
+            flag
         });
-        signal.get()
+        flag.get()
     }
 }
